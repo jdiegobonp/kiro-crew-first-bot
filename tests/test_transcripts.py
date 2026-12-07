@@ -39,6 +39,9 @@ def test_doctor_status_transcript_follows_the_a4_contract():
     assert "gateway: running on port 5476" in check_part
 
 
-def test_doctor_status_transcript_is_marked_for_human_recapture():
+def test_doctor_status_transcript_is_a_finished_clean_capture():
     text = (ROOT / "docs/transcripts/doctor-status.txt").read_text(encoding="utf-8")
-    assert "NEEDS HUMAN CAPTURE" in text
+    assert "NEEDS HUMAN CAPTURE" not in text
+    assert "/Users/" not in text and "/home/" not in text
+    assert "signed in" in text
+    assert not re.search(r"(?i)token[:=]\s*\S{8,}|secret[:=]|bearer\s", text)

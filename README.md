@@ -38,11 +38,14 @@ This repo is built in milestones, one pull request each:
 ## Tested version
 
 Kiro Crew **0.14.3** (stable channel, released 2026-12-07), minimum supported **0.14.2**.
-`make setup` was verified on **Ubuntu 24.04 (x86_64)** only: the pinned install took about
-30 seconds. **macOS and Windows are untested.** On macOS, if the desktop app does not put
-`kirocrew` on your `PATH` (the Crew docs do not say), `make setup` will not see the app's copy and
-will install the wheel next to it. Put the app's CLI on `PATH` first, or skip `make setup` and run
-`kirocrew doctor` yourself, to avoid two copies.
+`make setup` was verified on **Ubuntu 24.04 (x86_64)**: the pinned install took about 30 seconds.
+It was also verified on **macOS (Apple Silicon, Homebrew)**: after `make setup` and a Kiro sign-in
+through KAS (social/Google login), `kirocrew doctor` exited 0 and showed the dashboard on port
+5476, `kirocrew status` showed the version and uptime, and `make check-gateway` reported the
+gateway on port 5476 (see `docs/transcripts/doctor-status.txt`). **Windows is untested.**
+If the desktop app does not put `kirocrew` on your `PATH` (the Crew docs do not say),
+`make setup` will not see the app's copy and will install the wheel next to it. Put the app's CLI
+on `PATH` first, or skip `make setup` and run `kirocrew doctor` yourself, to avoid two copies.
 
 ## Setup
 
