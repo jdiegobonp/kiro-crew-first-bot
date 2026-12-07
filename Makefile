@@ -1,0 +1,45 @@
+SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -c
+.DEFAULT_GOAL := help
+
+PORT ?= 5476
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+
+# region snippet:make-setup-target
+CREW_MIN ?= 0.14.2
+CREW_TESTED ?= 0.14.3
+CREW_INSTALLER ?= https://download.crew.kiro.dev/cli.sh
+export PATH := $(HOME)/.local/bin:$(PATH)
+
+setup: ## Install or validate Kiro Crew, then run setup and doctor
+	@python3 scripts/crew_version.py --min $(CREW_MIN) || \
+	  curl -fsSL $(CREW_INSTALLER) | sh -s -- --version $(CREW_TESTED)
+	kirocrew setup --agent-only
+	kirocrew doctor
+	@echo "Next: sign in to Kiro (dashboard > Settings > Kiro account), then: make check-gateway"
+# endregion snippet:make-setup-target
+
+check-gateway: ## After sign-in: doctor, status, and the dashboard port
+	kirocrew doctor
+	kirocrew status
+	@curl -fsS -o /dev/null http://localhost:$(PORT)/ && echo "gateway: running on port $(PORT)"
+
+venv: ## Create .venv with the pinned dev tools
+	python3 -m venv .venv
+	.venv/bin/pip install -r requirements-dev.txt
+
+lint: ## Ruff lint and format check
+	$(PYTHON) -m ruff check .
+	$(PYTHON) -m ruff format --check .
+
+test: ## Offline unit tests (no Kiro account, no network)
+	$(PYTHON) -m pytest
+
+security: ## Static security scan and dependency audit
+	$(PYTHON) -m bandit -q -c pyproject.toml -r scripts
+	$(PYTHON) -m pip_audit --local
+
+help: ## List targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
+
+.PHONY: setup check-gateway venv lint test security help

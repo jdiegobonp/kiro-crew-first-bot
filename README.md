@@ -1,2 +1,94 @@
 # kiro-crew-first-bot
-Your first Kiro Crew bot on a laptop: a read-only, scheduled repo-hygiene bot (article baseline repo)
+
+A runnable companion repo for the article **"Your first Kiro Crew bot on a laptop: a read-only
+repo-hygiene bot with schedules, memory, and an approval boundary"**.
+
+> Article: _link to the published Medium post goes here (placeholder)_
+
+You install open-source [Kiro Crew](https://github.com/kirodotdev/KiroCrew) locally, plant six
+known hygiene problems in a sample repo, and give one bot a daily, read-only job: report them,
+never fix them. Later milestones add the skill, bot settings, schedule, report check, memory and
+approval-boundary evidence, and a credit measurement. The repo holds code, tests, CI, docs and
+captured transcripts only.
+
+This repo is built in milestones, one pull request each:
+
+| Milestone | What it adds | Status |
+| --- | --- | --- |
+| m1-install | `make setup`, gateway check, CI | this PR |
+| m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | planned |
+| m3-skill | `skills/repo-hygiene/SKILL.md` | planned |
+| m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | planned |
+| m5-schedule | daily schedule and manual trigger | planned |
+| m6-verify | `make verify-report` | planned |
+| m7-memory | memory-correction transcript | planned |
+| m8-approval-boundary | approval-boundary transcript | planned |
+| m9-credits | `make log-credits`, `docs/credits.md` | planned |
+| m10-cleanup | `make clean` | planned |
+
+## Prerequisites
+
+- macOS, Windows, or Linux laptop (Linux: the desktop app needs glibc 2.34+; the one-line
+  installer used by `make setup` works on older systems and provisions its own CPython 3.12).
+- `git`, `make`, `curl`, `bash`, and Python 3.12+.
+- A free Kiro account (Free tier: $0, 50 credits/month). Sign-in is interactive and is not
+  scripted by this repo.
+- Roughly 2 GB of free disk for Crew, its venv, and the embedding model (estimate, unverified).
+
+## Tested version
+
+Kiro Crew **0.14.3** (stable channel, released 2026-12-07), minimum supported **0.14.2**.
+`make setup` was verified on Ubuntu 24.04 (x86_64): the pinned install took about 30 seconds.
+
+## Setup
+
+```bash
+make setup          # install or validate Kiro Crew >= 0.14.2, then setup + doctor
+kirocrew gateway    # start the gateway in this terminal (dashboard: http://localhost:5476)
+```
+
+Then sign in to Kiro on the Free tier from the dashboard (Settings, Kiro account) or with
+`kirocrew kas login`, and confirm the gateway:
+
+```bash
+make check-gateway  # doctor, status, and a check that the dashboard answers on port 5476
+```
+
+Notes:
+
+- `make setup` runs `kirocrew setup --agent-only`. A plain `kirocrew setup` opens an interactive
+  wizard (workspace folder, timezone, dashboard URL) that cannot run unattended; run it yourself
+  if you want to change those defaults.
+- If Kiro Crew is already installed through the desktop app, `make setup` validates the version
+  and does not reinstall. If it is missing or older than the minimum, it runs the official
+  installer, pinned to the tested version (the installer verifies a signed manifest).
+- The installer puts `kirocrew` in `~/.local/bin`; `make` adds that to its own `PATH`, but add it
+  to your shell `PATH` to run `kirocrew` directly.
+- Configuration lives in `.env.example` (only the dashboard port; no secrets).
+
+## Test
+
+```bash
+make venv           # .venv with pinned dev tools (pytest, ruff, bandit, pip-audit)
+make lint
+make test           # offline: no Kiro account, no network
+make security       # bandit + pip-audit
+```
+
+CI (`.github/workflows/ci.yml`) runs the same three targets. This repo has no infrastructure as
+code, so there is no IaC validation job.
+
+## Cost
+
+Kiro Free is $0 and has 50 credits per month. Installing and running the gateway does not call a
+model. Bot runs do; what a run costs is measured in the credits milestone and recorded in
+`docs/credits.md` once it exists. Nothing in this repo uses AWS.
+
+## Cleanup
+
+Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). Removing the
+bot's schedule and resetting the sample repo (`make clean`) arrives in m10.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

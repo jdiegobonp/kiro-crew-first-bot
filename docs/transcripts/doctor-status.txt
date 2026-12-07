@@ -1,0 +1,20 @@
+# region snippet:doctor-status-output
+# Kiro Crew 0.14.3, Linux, captured from `make check-gateway`; "..." marks trimmed lines.
+# Captured BEFORE Free-tier sign-in (interactive login not possible there); re-capture after.
+$ kirocrew doctor
+...
+  dashboard:   http://localhost:5476
+  adaptive controller (running gateway on port 5476):
+...
+  gateway:     ✅ running (token auth enabled)
+  running:     ✅ 0.14.3 (same as on disk)
+✅ Kiro Crew is ready!
+$ echo $?
+0
+$ kirocrew status
+Kiro Crew v0.14.3 👻
+  Uptime:      4m 41s
+...
+$ curl -fsS -o /dev/null http://localhost:5476/ && echo "gateway: running on port 5476"
+gateway: running on port 5476
+# endregion snippet:doctor-status-output
