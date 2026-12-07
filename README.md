@@ -21,9 +21,9 @@ This repo is built in milestones, one pull request each:
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
 | m5-schedule | daily schedule and manual trigger | done |
 | m6-verify | `make verify-report` | done |
-| m7-memory | memory-correction transcript | this PR (transcript needs human capture) |
+| m7-memory | memory-correction transcript | done (transcript needs human capture) |
 | m8-approval-boundary | approval-boundary transcript | planned |
-| m9-credits | `make log-credits`, `docs/credits.md` | planned |
+| m9-credits | `make log-credits`, `docs/credits.md` | this PR (measurements need human capture) |
 | m10-cleanup | `make clean` | planned |
 
 ## Prerequisites
@@ -236,8 +236,23 @@ code, so there is no IaC validation job.
 ## Cost
 
 Kiro Free is $0 and has 50 credits per month. Installing and running the gateway does not call a
-model. Bot runs do; what a run costs is measured in the credits milestone and recorded in
-`docs/credits.md` once it exists. Nothing in this repo uses AWS.
+model. Bot runs do. No source says what one bot run costs or whether 50 credits cover a daily bot,
+so this repo measures it and does not guess:
+
+```bash
+make log-credits CREDITS=0.4 MODEL=auto TRIGGER=manual         # one row per run; TRIGGER=scheduled too
+make check-credits-log                                         # rows match runs.log, every value set
+python3 scripts/log_credits.py --summary                       # average and runs per 50-credit month
+```
+
+Read the credits from the run's usage footer, the bot's Goals tab, or Settings > Overview > Usage
+(`SOURCE=usage-footer|goals-tab|settings-usage`). `make log-credits` appends one row to
+`credits-log.csv` and one line to `runs.log`, and rejects an empty or non-numeric credits value.
+`docs/credits.md` has the four fallbacks if 50 credits are not enough, including a zero-token
+`cron add --command` job (America/Bogota) that keeps the checks out of the model. The measured
+numbers there are a marked placeholder until a human logs at least three runs on a signed-in Free
+account (`docs/capture-needed/m9-credits.md`); `make check-captures` tracks both files.
+Nothing in this repo uses AWS.
 
 ## Cleanup
 
