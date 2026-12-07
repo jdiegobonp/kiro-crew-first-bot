@@ -53,13 +53,31 @@ def find_issues(repo: Path) -> list[tuple[str, str, int]]:
     return sorted(found)
 
 
+def find_missing_trailing_newline(repo: Path) -> list[tuple[str, str, int]]:
+    """HYG-007, the check added by the memory correction: non-empty text files not ending in \\n.
+
+    The line is the last line of the file. Not part of the six seeded issues.
+    """
+    found = []
+    for path in _files(repo):
+        raw = path.read_bytes()
+        if raw and b"\0" not in raw and not raw.endswith(b"\n"):
+            found.append(("HYG-007", path.relative_to(repo).as_posix(), len(raw.splitlines())))
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    trailing = "--trailing-newline" in args
+    args = [a for a in args if a != "--trailing-newline"]
     repo = Path(args[0] if args else "sample-repo")
     if not repo.is_dir():
         print(f"not a directory: {repo}", file=sys.stderr)
         return 2
-    for issue_id, rel, line in find_issues(repo):
+    findings = find_issues(repo)
+    if trailing:
+        findings += find_missing_trailing_newline(repo)
+    for issue_id, rel, line in findings:
         print(f"{issue_id}  {rel}:{line}")
     return 0
 
