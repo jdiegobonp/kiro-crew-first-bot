@@ -1,8 +1,8 @@
 # region snippet:doctor-status-output
-# NEEDS HUMAN CAPTURE: real output, Kiro Crew 0.14.3 on Linux, taken BEFORE Free-tier sign-in
-# (login is interactive). Re-run `make check-gateway` after sign-in and replace; "..." = trimmed.
+# Real capture: macOS (Apple Silicon, Homebrew), Kiro Crew 0.14.3, signed in via KAS. "..." = trimmed.
 $ kirocrew doctor
 ...
+  kas auth:    ✅ Kiro Crew vault (signed in through Kiro Crew)
   dashboard:   http://localhost:5476
 ...
   gateway:     ✅ running (token auth enabled)
@@ -11,7 +11,7 @@ $ echo $?
 0
 $ kirocrew status
 Kiro Crew v0.14.3 👻
-  Uptime:      0m 24s
+  Uptime:      2m 8s
 ...
 $ make check-gateway
 ...
