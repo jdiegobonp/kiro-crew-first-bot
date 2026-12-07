@@ -1,13 +1,13 @@
 {
   "run_id": "run-20261207-01",
-  "state": "OUTLINING",
-  "owner": "Blueprint",
-  "entered_at": "2026-12-07T17:37:00-05:00",
+  "state": "BUILDING",
+  "owner": "Blueprint || Scaffold",
+  "entered_at": "2026-12-07T17:41:00-05:00",
   "repo": "https://github.com/jdiegobonp/kiro-crew-first-bot",
   "idea": "Your first Kiro Crew bot on a laptop",
   "gates": {
     "gate1_idea": "approved 2026-12-07",
-    "gate2_outline": "pending",
+    "gate2_outline": "approved 2026-12-07 with defaults (amendments A1-A3)",
     "gate3_final": "pending"
   },
   "review_iterations": {},
@@ -48,6 +48,23 @@
       "at": "2026-12-07T17:38:00-05:00",
       "state": "OUTLINING",
       "event": "Blueprint delivered outline.md + snippets.yaml (18 snippets); awaiting Gate 2"
+    },
+    {
+      "at": "2026-12-07T17:41:00-05:00",
+      "state": "BUILDING",
+      "event": "Gate 2 approved; spec amended A1-A3; Blueprint (draft) and Scaffold (milestone PRs) started in parallel"
     }
-  ]
+  ],
+  "milestones": {
+    "m1-install": "pending",
+    "m2-sample-repo": "pending",
+    "m3-skill": "pending",
+    "m4-bot-setup": "pending",
+    "m5-schedule": "pending",
+    "m6-verify": "pending",
+    "m7-memory": "pending",
+    "m8-approval-boundary": "pending",
+    "m9-credits": "pending",
+    "m10-cleanup": "pending"
+  }
 }
