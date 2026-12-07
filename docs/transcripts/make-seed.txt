@@ -1,0 +1,14 @@
+# region snippet:make-seed-output
+# Real output; a second run prints the same lines and writes identical expected-issues.json.
+$ make seed
+planted 6 issues in sample-repo/
+HYG-001  config/settings.env:3
+HYG-002  requirements.txt:2
+HYG-003  README.md:6
+HYG-004  src/app.py:7
+HYG-005  data/export.csv:1
+HYG-006  scripts/build.sh:1
+wrote expected-issues.json (6 IDs)
+$ echo $?
+0
+# endregion snippet:make-seed-output

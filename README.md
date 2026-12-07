@@ -15,8 +15,8 @@ This repo is built in milestones, one pull request each:
 
 | Milestone | What it adds | Status |
 | --- | --- | --- |
-| m1-install | `make setup`, gateway check, CI | this PR |
-| m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | planned |
+| m1-install | `make setup`, gateway check, CI | done |
+| m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | this PR |
 | m3-skill | `skills/repo-hygiene/SKILL.md` | planned |
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | planned |
 | m5-schedule | daily schedule and manual trigger | planned |
@@ -77,6 +77,30 @@ Notes:
 - The dashboard port defaults to 5476. `make check-gateway` follows `KIROCREW_PORT` if it is set
   in your environment (Crew reads the same variable). `make` does not load `.env`, so
   `.env.example` only documents the variable: `export KIROCREW_PORT=5477` yourself.
+
+## Plant the six problems
+
+```bash
+make seed           # (re)creates sample-repo/ and writes expected-issues.json
+```
+
+`make seed` builds `sample-repo/` as its own small git repository, with the planted state
+committed, so `git -C sample-repo status --porcelain` is empty until something edits it. It plants
+exactly six problems with stable IDs and records `{id, file, line}` for each in
+`expected-issues.json` (the answer key). Running it twice gives byte-identical output.
+
+| ID | Problem | File |
+| --- | --- | --- |
+| HYG-001 | fake AWS key pattern (`AKIAIOSFODNN7EXAMPLE`, AWS's documented example) | `config/settings.env` |
+| HYG-002 | unpinned dependency | `requirements.txt` |
+| HYG-003 | broken relative Markdown link | `README.md` |
+| HYG-004 | TODO without an issue reference | `src/app.py` |
+| HYG-005 | file over 1 MB | `data/export.csv` |
+| HYG-006 | CRLF line endings | `scripts/build.sh` |
+
+`scripts/hygiene_checks.py` is a plain-Python reference checker for the same six checks. The tests
+use it as an independent oracle, and it is the zero-token fallback described later. `sample-repo/`
+and `expected-issues.json` are generated and gitignored.
 
 ## Test
 

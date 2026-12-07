@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SNIPPETS = [
     ("make-setup-target", "Makefile", 20, "m1-install"),
     ("doctor-status-output", "docs/transcripts/doctor-status.txt", 20, "m1-install"),
+    ("seed-issue-catalog", "scripts/seed_issues.py", 25, "m2-sample-repo"),
+    ("seed-write-expected", "scripts/seed_issues.py", 20, "m2-sample-repo"),
+    ("make-seed-output", "docs/transcripts/make-seed.txt", 15, "m2-sample-repo"),
 ]
 
 
@@ -49,3 +52,13 @@ def test_check_gateway_has_no_snippet_region_of_its_own():
     target = makefile[makefile.index("check-gateway:") :].split("\n\n", 1)[0]
     assert "region snippet" not in target
     assert "localhost:$(PORT)" in target
+
+
+def test_make_seed_transcript_matches_a_real_run(tmp_path, capsys):
+    import seed_issues
+
+    assert seed_issues.main(["--root", str(tmp_path)]) == 0
+    real = capsys.readouterr().out.splitlines()
+    text = (ROOT / "docs/transcripts/make-seed.txt").read_text(encoding="utf-8")
+    body = region_lines(text, "make-seed-output")
+    assert body[2 : 2 + len(real)] == real
