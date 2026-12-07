@@ -41,6 +41,11 @@ bot-export: ## Build bot/hygiene-bot.kirobot (hand-made bundle, optional)
 check-captures: ## List evidence a human must capture on a signed-in run
 	@$(PYTHON) scripts/check_captures.py
 
+REPORT ?= reports/latest.md
+
+verify-report: ## Exit 0 only if every seeded issue ID is in $(REPORT)
+	@$(PYTHON) scripts/verify_report.py --report "$(REPORT)"
+
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
@@ -59,4 +64,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill bot-export check-captures venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report venv lint test security help
