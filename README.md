@@ -18,8 +18,8 @@ This repo is built in milestones, one pull request each:
 | m1-install | `make setup`, gateway check, CI | done |
 | m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | done |
 | m3-skill | `skills/repo-hygiene/SKILL.md` | done |
-| m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | this PR |
-| m5-schedule | daily schedule and manual trigger | planned |
+| m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
+| m5-schedule | daily schedule and manual trigger | this PR |
 | m6-verify | `make verify-report` | planned |
 | m7-memory | memory-correction transcript | planned |
 | m8-approval-boundary | approval-boundary transcript | planned |
@@ -142,6 +142,32 @@ Two screenshots prove the settings (`docs/permissions-reads.png`,
 `sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
 allows reads without approval and that the bot's own Git working tree is not a permission boundary,
 but only a real run proves the bot reaches the repo.
+
+## Schedule it daily, and run it now
+
+In the dashboard open the bot's Profile card, Schedules, New schedule. Give it a name
+(`daily-repo-hygiene`), the prompt ("Run the repo-hygiene checklist on sample-repo and report the
+findings"), a time of **07:00**, and set the timezone explicitly: **America/Bogota**. Confirm the
+selected agent is your bot. An explicit zone means "07:00 America/Bogota" stays the same moment
+through daylight-saving changes and travel; a schedule tied to the machine's clock does not.
+Capture the schedule row as `docs/schedule-row.png` (it needs a signed-in Crew).
+
+Do not wait a day to test it. **Run now** on the Schedule page fires it immediately, and the run
+row shows a usage footer with elapsed time, credits and model. From a terminal, if the bot's
+schedule is listed:
+
+```bash
+# region snippet:schedule-manual-trigger
+kirocrew cron list                 # find the bot's job id, if its schedule is listed
+kirocrew cron trigger <job_id>     # fire it now
+# Not listed? Use Run now on the bot's Schedule page instead.
+# Never add --approval-mode auto: it would skip the approval boundary.
+# endregion snippet:schedule-manual-trigger
+```
+
+`kirocrew cron history <job_id>` lists past runs. Nothing in this repo uses `--approval-mode auto`
+(a test enforces it), and the Heartbeat stays off, so the daily schedule and Run now are the only
+wake-ups.
 
 ## Test
 
