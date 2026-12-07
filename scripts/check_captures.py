@@ -25,6 +25,7 @@ CAPTURES = [
     ("m5-schedule", "docs/schedule-row.png", "docs/capture-needed/m5-schedule.md"),
     ("m5-schedule", "docs/run-usage-footer.png", "docs/capture-needed/m5-schedule.md"),
     ("m6-verify", BOT_READ_RUN, "docs/capture-needed/m6-bot-read-run.md"),
+    ("m6-verify", "docs/transcripts/verify-report.txt", "docs/capture-needed/m6-bot-read-run.md"),
     ("m7-memory", "docs/transcripts/memory-correction.txt", "docs/capture-needed/m7-memory.md"),
 ]
 

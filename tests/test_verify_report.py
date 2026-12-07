@@ -155,3 +155,39 @@ def test_a_finished_bot_capture_scores_six_of_six_and_the_transcript_shows_both_
     assert "NEEDS HUMAN CAPTURE" not in body
     assert "6/6 issues reported" in body
     assert "5/6 issues reported" in body and "missing: HYG-" in body
+
+
+def test_a_leading_sample_repo_prefix_on_the_reported_path_is_ignored(tmp_path, key, capsys):
+    prefixed = FULL_REPORT.replace("HYG-004  src/app.py:7", "HYG-004  sample-repo/src/app.py:7")
+    assert run(tmp_path, key, prefixed) == 0
+    dotted = FULL_REPORT.replace(
+        "HYG-001  config/settings.env:3", "HYG-001  ./config/settings.env:3"
+    )
+    assert run(tmp_path, key, dotted) == 0
+    both = "\n".join(f"- `sample-repo/{line}`" for line in FULL_REPORT.splitlines()[:-1]).replace(
+        "sample-repo/HYG", "HYG"
+    )
+    assert run(tmp_path, key, both) == 0
+    capsys.readouterr()
+
+
+def test_only_a_leading_sample_repo_prefix_is_stripped(tmp_path, key, capsys):
+    other = FULL_REPORT.replace("HYG-004  src/app.py:7", "HYG-004  other/sample-repo/src/app.py:7")
+    assert run(tmp_path, key, other) == 1
+    wrong = FULL_REPORT.replace("HYG-004  src/app.py:7", "HYG-004  sample-repo/README.md:7")
+    assert run(tmp_path, key, wrong) == 1
+    assert "wrong location: HYG-004" in capsys.readouterr().out
+
+
+def test_check_captures_lists_the_verify_transcript_while_it_is_a_placeholder(tmp_path):
+    import check_captures
+
+    transcript = "docs/transcripts/verify-report.txt"
+    listed = {rel for _m, rel, _g in check_captures.missing(ROOT)}
+    if "NEEDS HUMAN CAPTURE" in TRANSCRIPT.read_text(encoding="utf-8"):
+        assert transcript in listed
+    (tmp_path / "docs/transcripts").mkdir(parents=True)
+    (tmp_path / transcript).write_text("NEEDS HUMAN CAPTURE\n")
+    assert transcript in {rel for _m, rel, _g in check_captures.missing(tmp_path)}
+    (tmp_path / transcript).write_text("$ make verify-report\n6/6 issues reported\n")
+    assert transcript not in {rel for _m, rel, _g in check_captures.missing(tmp_path)}
