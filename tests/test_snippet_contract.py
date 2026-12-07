@@ -17,6 +17,9 @@ SNIPPETS = [
     ("seed-issue-catalog", "scripts/seed_issues.py", 25, "m2-sample-repo"),
     ("seed-write-expected", "scripts/seed_issues.py", 20, "m2-sample-repo"),
     ("make-seed-output", "docs/transcripts/make-seed.txt", 15, "m2-sample-repo"),
+    ("skill-frontmatter", "skills/repo-hygiene/SKILL.md", 25, "m3-skill"),
+    ("skill-report-format", "skills/repo-hygiene/SKILL.md", 15, "m3-skill"),
+    ("skill-install-commands", "README.md", 10, "m3-skill"),
 ]
 
 

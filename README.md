@@ -16,8 +16,8 @@ This repo is built in milestones, one pull request each:
 | Milestone | What it adds | Status |
 | --- | --- | --- |
 | m1-install | `make setup`, gateway check, CI | done |
-| m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | this PR |
-| m3-skill | `skills/repo-hygiene/SKILL.md` | planned |
+| m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | done |
+| m3-skill | `skills/repo-hygiene/SKILL.md` | this PR |
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | planned |
 | m5-schedule | daily schedule and manual trigger | planned |
 | m6-verify | `make verify-report` | planned |
@@ -101,6 +101,26 @@ exactly six problems with stable IDs and records `{id, file, line}` for each in
 `scripts/hygiene_checks.py` is a plain-Python reference checker for the same six checks. The tests
 use it as an independent oracle, and it is the zero-token fallback described later. `sample-repo/`
 and `expected-issues.json` are generated and gitignored.
+
+## Install the skill
+
+`skills/repo-hygiene/SKILL.md` is a Kiro Crew skill (frontmatter: `name`, `description`,
+`triggers`, `always`). It holds the six-item checklist, a "report, never fix" rule, and the fixed
+report format: one line per finding, `<issue-id>  <file>:<line>`.
+
+```bash
+# region snippet:skill-install-commands
+# Option 1: copy the skill into Crew's skills folder (same as: make install-skill)
+mkdir -p ~/.kiro/crew/skills && cp -r skills/repo-hygiene ~/.kiro/crew/skills/
+# Option 2: Settings > Skills > Discover, then import (the repo must be public):
+#   jdiegobonp/kiro-crew-first-bot:skills/repo-hygiene
+# endregion snippet:skill-install-commands
+```
+
+By default `skills.max_triggered` is 0, so `triggers` do not inject the skill by themselves.
+Crew gives the agent an index of skills by name and description, so those two fields are what
+make the skill discoverable. A GitHub import is a snapshot pinned to the commit it resolved:
+re-import to pick up changes.
 
 ## Test
 
