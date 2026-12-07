@@ -178,17 +178,26 @@ make verify-report                       # reads reports/latest.md and expected-
 make verify-report REPORT=other.md       # check another file
 ```
 
-It prints `6/6 issues reported` and exits 0 only when every ID in `expected-issues.json` appears
-as a finding line (`<issue-id>  <file>:<line>`, optionally behind a Markdown bullet or backticks).
-Otherwise it prints `missing: <ids>` and exits non-zero (make reports that as `Error 1`). IDs the
-bot reports beyond the key, such as a check you added later, are ignored: they never make the check
+It prints `6/6 issues reported` and exits 0 only when every issue in `expected-issues.json` appears
+as a finding line (`<issue-id>  <file>:<line>`, optionally behind a Markdown bullet or backticks)
+with the key's ID, file **and** line. Otherwise it prints `missing: <ids>` (ID absent) or
+`wrong location: <id> (expected <file>:<line>)` and exits 1 (make reports that as `Error 1`).
+Findings beyond the key, such as a check you added later, are ignored: they never make the check
 pass or fail. Exit 2 means a file is unusable (no report saved, or `make seed` not run).
 
 **How `reports/latest.md` is produced:** you save it by hand, by copying the report lines from the
 bot's thread (or its Run now result). The bot is in Reads mode, which asks before changes, and
-this repo never asks it to write files. A zero-token job can write the file directly instead:
-`python3 scripts/hygiene_checks.py sample-repo > reports/latest.md`.
-`docs/transcripts/verify-report.txt` shows a passing run and a run with one ID removed.
+this repo never asks it to write files. Keep `reports/latest.md` for the bot's report only.
+
+**Release evidence.** The proof that the bot reads `sample-repo/` and finds all six issues is
+`docs/transcripts/bot-read-run.txt`, the capture that `make check-captures` gates on. Paste the
+bot's report there and run `make verify-report REPORT=docs/transcripts/bot-read-run.txt`; it must
+print `6/6 issues reported`. `docs/transcripts/verify-report.txt` holds those two runs (a pass and
+one with an ID removed) and is a marked placeholder until a human captures them.
+
+**Grader self-test, not bot evidence.** `python3 scripts/hygiene_checks.py sample-repo` prints the
+reference answer. Saving that as a report makes `make verify-report` pass with no bot involved, so
+it shows only that the grader works. The tests do this on every run.
 
 ## Test
 

@@ -1,12 +1,11 @@
 # region snippet:verify-report-pass-fail
-# Real runs on Linux. The report is scripts/hygiene_checks.py output (no bot run); a report saved
-# from the bot's thread is checked the same way. make's error line is shortened.
-$ python3 scripts/hygiene_checks.py sample-repo > reports/latest.md
-$ make verify-report
-6/6 issues reported
-$ grep -v '^HYG-004' reports/latest.md > /tmp/one-missing.md
+# NEEDS HUMAN CAPTURE (m6-verify): not captured. It needs a signed-in run of the real bot.
+# The report is the bot's own, pasted into docs/transcripts/bot-read-run.txt (the one capture,
+# gated by `make check-captures`). Steps: docs/capture-needed/m6-bot-read-run.md. Replace these
+# lines with the two real runs, in this shape:
+$ make verify-report REPORT=docs/transcripts/bot-read-run.txt
+<paste: 6/6 issues reported>
+$ grep -v '^HYG-004' docs/transcripts/bot-read-run.txt > /tmp/one-missing.md
 $ make verify-report REPORT=/tmp/one-missing.md
-5/6 issues reported
-missing: HYG-004
-make: *** [...] Error 1
+<paste: 5/6 issues reported, then: missing: HYG-004>
 # endregion snippet:verify-report-pass-fail

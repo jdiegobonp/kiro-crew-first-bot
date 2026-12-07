@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check a saved bot report against the answer key written by `make seed`.
 
-Exit 0 only when every issue ID in expected-issues.json appears in the report as a finding line
-(`<issue-id>  <file>:<line>`). IDs the bot reports beyond the key are ignored, so a bot can learn
-new checks without the grader changing. Exit 1: IDs missing. Exit 2: a file is unusable.
+Exit 0 only when every issue in expected-issues.json appears in the report as a finding line
+(`<issue-id>  <file>:<line>`) with the key's ID, file and line. Findings beyond the key are
+ignored, so a bot can learn new checks without the grader changing. Exit 1: an ID is missing or
+reported at the wrong place. Exit 2: a file is unusable.
 """
 
 from __future__ import annotations
@@ -17,15 +18,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # region snippet:verify-report-core
-FINDING = re.compile(r"^[\s>*`-]*(HYG-\d+)`?\s+\S+:\d+", re.MULTILINE)
+FINDING = re.compile(r"^[\s>*`-]*(HYG-\d+)`?\s+(\S+):(\d+)", re.MULTILINE)
 
 
-def verify(expected_ids: set[str], report_text: str) -> int:
-    """Print the score and any missing IDs; 0 only if none are missing. Extras are ignored."""
-    missing = sorted(expected_ids - set(FINDING.findall(report_text)))
-    print(f"{len(expected_ids) - len(missing)}/{len(expected_ids)} issues reported")
-    if missing:
-        print("missing: " + ", ".join(missing))
+def verify(expected: dict[str, tuple[str, int]], report_text: str) -> int:
+    """Print the score and what is missing; 0 only if every ID is found at its file and line."""
+    found = {(i, f, int(n)) for i, f, n in FINDING.findall(report_text)}
+    seen = {i for i, _f, _n in found}
+    missing = sorted(i for i, (f, n) in expected.items() if (i, f, n) not in found)
+    print(f"{len(expected) - len(missing)}/{len(expected)} issues reported")
+    absent = [i for i in missing if i not in seen]
+    if absent:
+        print("missing: " + ", ".join(absent))
+    for i in missing:
+        if i in seen:
+            print(f"wrong location: {i} (expected {expected[i][0]}:{expected[i][1]})")
     return 1 if missing else 0
 
 
@@ -40,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         key = json.loads(args.expected.read_text(encoding="utf-8"))
-        expected = {item["id"] for item in key}
+        expected = {item["id"]: (item["file"], int(item["line"])) for item in key}
     except (OSError, ValueError, TypeError, KeyError) as err:
         print(
             f"cannot read the answer key {args.expected}: {err} (run `make seed`)", file=sys.stderr

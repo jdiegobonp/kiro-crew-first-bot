@@ -44,7 +44,7 @@ check-captures: ## List evidence a human must capture on a signed-in run
 REPORT ?= reports/latest.md
 
 verify-report: ## Exit 0 only if every seeded issue ID is in $(REPORT)
-	@$(PYTHON) scripts/verify_report.py --report $(REPORT)
+	@$(PYTHON) scripts/verify_report.py --report "$(REPORT)"
 
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
