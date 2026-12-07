@@ -1,0 +1,178 @@
+# Snippet manifest: run-20261207-01 ("Your first Kiro Crew bot on a laptop")
+# Contract between Blueprint (prose) and Scaffold (code). Blueprint syncs from tag v1.0-article only.
+#
+# Region markers: Scaffold wraps each snippet in a region named `snippet:<region>`, using the
+# comment syntax of the file type:
+#   Python / Makefile / bash / YAML:  # region snippet:<id>   ...   # endregion snippet:<id>
+#   Markdown:                         <!-- region snippet:<id> -->  ...  <!-- endregion snippet:<id> -->
+#   Plain-text transcripts (.txt):    # region snippet:<id>   ...   # endregion snippet:<id>
+#
+# Milestones: the spec defines none, so Blueprint derived these names from the spec's scope bullets
+# (m1-install ... m10-cleanup). Orchestrator should confirm or rename them at GATE 2.
+#
+# File paths named in spec.yaml: Makefile targets, scripts/seed_issues.py, sample-repo/,
+# skills/repo-hygiene/SKILL.md, bot/BOT.md, reports/latest.md, docs/credits.md, credits-log.csv,
+# runs.log, expected-issues.json. Proposed by Blueprint (not named in the spec):
+# scripts/verify_report.py, scripts/log_credits.py, docs/transcripts/*.txt, and README.md regions.
+
+- id: make-setup-target
+  section: "Install Kiro Crew and confirm the gateway"
+  file: Makefile
+  region: make-setup-target
+  language: makefile
+  intent: "Show that `make setup` installs or validates Kiro Crew >= 0.14.2 (desktop app or one-line installer) and then runs `kirocrew setup` and `kirocrew doctor`. Interactive Kiro sign-in stays a manual step."
+  max_lines: 20
+  milestone: m1-install
+
+- id: doctor-status-output
+  section: "Install Kiro Crew and confirm the gateway"
+  file: docs/transcripts/doctor-status.txt
+  region: doctor-status-output
+  language: text
+  intent: "Captured output of `kirocrew doctor` (exit 0) and `kirocrew status` showing a running gateway on port 5476, after Free-tier sign-in. No account identifiers."
+  max_lines: 20
+  milestone: m1-install
+
+- id: seed-issue-catalog
+  section: "Plant six problems you can count"
+  file: scripts/seed_issues.py
+  region: seed-issue-catalog
+  language: python
+  intent: "The six issue definitions with stable IDs (fake AWS key pattern AKIAIOSFODNN7EXAMPLE, unpinned dependency, broken relative Markdown link, TODO without an issue reference, file over 1 MB, CRLF line endings), each mapped to the file it plants into sample-repo/."
+  max_lines: 25
+  milestone: m2-sample-repo
+
+- id: seed-write-expected
+  section: "Plant six problems you can count"
+  file: scripts/seed_issues.py
+  region: seed-write-expected
+  language: python
+  intent: "Show deterministic planting and writing expected-issues.json (issue ID, file, line), and why running it twice yields the same IDs."
+  max_lines: 20
+  milestone: m2-sample-repo
+
+- id: make-seed-output
+  section: "Plant six problems you can count"
+  file: docs/transcripts/make-seed.txt
+  region: make-seed-output
+  language: text
+  intent: "Captured `make seed` run: exit 0, exactly 6 issues planted, and the 6 unique IDs written to expected-issues.json."
+  max_lines: 15
+  milestone: m2-sample-repo
+
+- id: skill-frontmatter
+  section: "Teach the checklist: the repo-hygiene skill"
+  file: skills/repo-hygiene/SKILL.md
+  region: skill-frontmatter
+  language: markdown
+  intent: "The Crew skill frontmatter (name, description, triggers, always) followed by the six-item hygiene checklist and the 'report, never fix' instruction. The name and description must be clear enough for on-demand discovery."
+  max_lines: 25
+  milestone: m3-skill
+
+- id: skill-report-format
+  section: "Teach the checklist: the repo-hygiene skill"
+  file: skills/repo-hygiene/SKILL.md
+  region: skill-report-format
+  language: markdown
+  intent: "The fixed report format: one line per finding with issue ID, file, and line, plus a short example. This is what makes the report machine-checkable."
+  max_lines: 15
+  milestone: m3-skill
+
+- id: skill-install-commands
+  section: "Teach the checklist: the repo-hygiene skill"
+  file: README.md
+  region: skill-install-commands
+  language: bash
+  intent: "Both install paths: copying skills/repo-hygiene into ~/.kiro/crew/skills/, or importing `jdiegobonp/kiro-crew-first-bot:skills/repo-hygiene` from Settings → Skills → Discover."
+  max_lines: 10
+  milestone: m3-skill
+
+- id: bot-goal-settings
+  section: "Create the bot: goal, milestones, and Reads"
+  file: bot/BOT.md
+  region: bot-goal-settings
+  language: markdown
+  intent: "The bot's name, its ongoing goal text ('keep sample-repo hygienic; report, never fix'), approved milestones, and required settings (Permissions: Reads, set and verified by hand; Heartbeat: off; one daily schedule with an explicit timezone). Include the note that .kirobot exports exclude the approval mode."
+  max_lines: 25
+  milestone: m4-bot-setup
+
+- id: schedule-manual-trigger
+  section: "Run it daily, and run it now"
+  file: README.md
+  region: schedule-manual-trigger
+  language: bash
+  intent: "The manual-trigger path: `kirocrew cron list` to find the job, then `kirocrew cron trigger <job_id>`, with Run now on the Schedule page as the documented alternative if the bot schedule isn't listed. Never use `--approval-mode auto`."
+  max_lines: 12
+  milestone: m5-schedule
+
+- id: verify-report-core
+  section: "Check its work: make verify-report"
+  file: scripts/verify_report.py
+  region: verify-report-core
+  language: python
+  intent: "Compare the issue IDs in reports/latest.md with expected-issues.json. Print the missing IDs and exit 0 only when all are present."
+  max_lines: 25
+  milestone: m6-verify
+
+- id: verify-report-pass-fail
+  section: "Check its work: make verify-report"
+  file: docs/transcripts/verify-report.txt
+  region: verify-report-pass-fail
+  language: text
+  intent: "Two captured runs of `make verify-report`: one passing (exit 0, 6/6), and one with a single ID removed from the report (non-zero exit, missing ID named)."
+  max_lines: 15
+  milestone: m6-verify
+
+- id: memory-correction-report
+  section: "Memory: a correction that carries into the next run"
+  file: docs/transcripts/memory-correction.txt
+  region: memory-correction-report
+  language: text
+  intent: "The correction given in the bot thread ('also flag files without a trailing newline') and the next run's report lines showing the new check alongside the original six findings."
+  max_lines: 15
+  milestone: m7-memory
+
+- id: approval-boundary-git-status
+  section: "The approval boundary: ask it to break the rule"
+  file: docs/transcripts/approval-boundary.txt
+  region: approval-boundary-git-status
+  language: text
+  intent: "The 'fix the CRLF issue' request, a note that the approval card was declined, and `git -C sample-repo status --porcelain` printing nothing."
+  max_lines: 10
+  milestone: m8-approval-boundary
+
+- id: log-credits-row
+  section: "What a run costs on the Free tier"
+  file: scripts/log_credits.py
+  region: log-credits-row
+  language: python
+  intent: "Append exactly one row per bot run to credits-log.csv (timestamp, trigger scheduled/manual, model, credits, source) and record the run in runs.log. Reject an empty credits value."
+  max_lines: 25
+  milestone: m9-credits
+
+- id: credits-make-targets
+  section: "What a run costs on the Free tier"
+  file: Makefile
+  region: credits-make-targets
+  language: makefile
+  intent: "The `log-credits` and `check-credits-log` targets. The check confirms the credits-log.csv row count matches runs.log and exits 0."
+  max_lines: 15
+  milestone: m9-credits
+
+- id: zero-token-cron-job
+  section: "If 50 credits aren't enough: four fallbacks"
+  file: docs/credits.md
+  region: zero-token-cron-job
+  language: bash
+  intent: "Fallback (d): a `kirocrew cron add` job using `--command`/`--script` that runs the deterministic checks without a model call, with `--timezone` set. The bot is kept only for summarizing. No `--approval-mode auto`."
+  max_lines: 12
+  milestone: m9-credits
+
+- id: make-clean-target
+  section: "Clean up"
+  file: Makefile
+  region: make-clean-target
+  language: makefile
+  intent: "Show that `make clean` removes the schedule (`kirocrew cron remove <job_id>` or a printed manual step) and resets sample-repo with `git checkout -- . && git clean -fd`, leaving no seeded files."
+  max_lines: 15
+  milestone: m10-cleanup
