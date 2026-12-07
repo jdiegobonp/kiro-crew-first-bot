@@ -20,8 +20,8 @@ This repo is built in milestones, one pull request each:
 | m3-skill | `skills/repo-hygiene/SKILL.md` | done |
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
 | m5-schedule | daily schedule and manual trigger | done |
-| m6-verify | `make verify-report` | this PR |
-| m7-memory | memory-correction transcript | planned |
+| m6-verify | `make verify-report` | done |
+| m7-memory | memory-correction transcript | this PR (transcript needs human capture) |
 | m8-approval-boundary | approval-boundary transcript | planned |
 | m9-credits | `make log-credits`, `docs/credits.md` | planned |
 | m10-cleanup | `make clean` | planned |
@@ -198,6 +198,28 @@ one with an ID removed) and is a marked placeholder until a human captures them.
 **Grader self-test, not bot evidence.** `python3 scripts/hygiene_checks.py sample-repo` prints the
 reference answer. Saving that as a report makes `make verify-report` pass with no bot involved, so
 it shows only that the grader works. The tests do this on every run.
+
+## Memory: a correction that carries into the next run
+
+In the bot's thread, give it a correction:
+
+> also flag files without a trailing newline
+
+If an approval card appears for the bot's memory or notes, **approve it**: it changes the bot's own
+memory, not `sample-repo/`, and declining it loses the correction (the next run would not show the
+new check). Whether Reads mode raises that card is unverified until the capture answers it.
+Then open the bot's Profile card, Profile, Memory (or Notes) to confirm the correction is recorded,
+and run the bot again. The next report should hold the six original findings **plus** the new check.
+In the seeded `sample-repo/` exactly one file lacks a trailing newline (`data/export.csv`), so
+one extra line is expected. `scripts/hygiene_checks.py --trailing-newline sample-repo` prints what
+a correct report contains (`HYG-007  data/export.csv:1`); it is a reference, not the bot.
+`make verify-report` still passes, because extra findings are ignored.
+
+The transcript, `docs/transcripts/memory-correction.txt`, needs a signed-in run, so it is a marked
+placeholder until a human captures it; `docs/capture-needed/m7-memory.md` has the exact steps.
+Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
+apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
+correction.
 
 ## Test
 

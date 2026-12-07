@@ -23,7 +23,11 @@ FINDING = re.compile(r"^[\s>*`-]*(HYG-\d+)`?\s+(\S+):(\d+)", re.MULTILINE)
 
 def verify(expected: dict[str, tuple[str, int]], report_text: str) -> int:
     """Print the score and what is missing; 0 only if every ID is found at its file and line."""
-    found = {(i, f, int(n)) for i, f, n in FINDING.findall(report_text)}
+    # Bots may print paths from sample-repo/ or ./; the key holds repo-relative paths.
+    found = {
+        (i, f.removeprefix("./").removeprefix("sample-repo/"), int(n))
+        for i, f, n in FINDING.findall(report_text)
+    }
     seen = {i for i, _f, _n in found}
     missing = sorted(i for i, (f, n) in expected.items() if (i, f, n) not in found)
     print(f"{len(expected) - len(missing)}/{len(expected)} issues reported")

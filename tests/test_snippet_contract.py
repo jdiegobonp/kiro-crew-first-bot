@@ -24,6 +24,7 @@ SNIPPETS = [
     ("schedule-manual-trigger", "README.md", 12, "m5-schedule"),
     ("verify-report-core", "scripts/verify_report.py", 25, "m6-verify"),
     ("verify-report-pass-fail", "docs/transcripts/verify-report.txt", 15, "m6-verify"),
+    ("memory-correction-report", "docs/transcripts/memory-correction.txt", 15, "m7-memory"),
 ]
 
 
