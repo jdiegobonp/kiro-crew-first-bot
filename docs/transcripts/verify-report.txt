@@ -1,0 +1,12 @@
+# region snippet:verify-report-pass-fail
+# Real runs on Linux. The report is scripts/hygiene_checks.py output (no bot run); a report saved
+# from the bot's thread is checked the same way. make's error line is shortened.
+$ python3 scripts/hygiene_checks.py sample-repo > reports/latest.md
+$ make verify-report
+6/6 issues reported
+$ grep -v '^HYG-004' reports/latest.md > /tmp/one-missing.md
+$ make verify-report REPORT=/tmp/one-missing.md
+5/6 issues reported
+missing: HYG-004
+make: *** [...] Error 1
+# endregion snippet:verify-report-pass-fail

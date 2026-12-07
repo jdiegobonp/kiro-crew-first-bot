@@ -22,6 +22,8 @@ SNIPPETS = [
     ("skill-install-commands", "README.md", 10, "m3-skill"),
     ("bot-goal-settings", "bot/BOT.md", 25, "m4-bot-setup"),
     ("schedule-manual-trigger", "README.md", 12, "m5-schedule"),
+    ("verify-report-core", "scripts/verify_report.py", 25, "m6-verify"),
+    ("verify-report-pass-fail", "docs/transcripts/verify-report.txt", 15, "m6-verify"),
 ]
 
 

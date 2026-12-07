@@ -19,8 +19,8 @@ This repo is built in milestones, one pull request each:
 | m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | done |
 | m3-skill | `skills/repo-hygiene/SKILL.md` | done |
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
-| m5-schedule | daily schedule and manual trigger | this PR |
-| m6-verify | `make verify-report` | planned |
+| m5-schedule | daily schedule and manual trigger | done |
+| m6-verify | `make verify-report` | this PR |
 | m7-memory | memory-correction transcript | planned |
 | m8-approval-boundary | approval-boundary transcript | planned |
 | m9-credits | `make log-credits`, `docs/credits.md` | planned |
@@ -168,6 +168,27 @@ kirocrew cron trigger <job_id>     # fire it now
 `kirocrew cron history <job_id>` lists past runs. Nothing in this repo uses `--approval-mode auto`
 (a test enforces it), and the Heartbeat stays off, so the daily schedule and Run now are the only
 wake-ups.
+
+## Check its work: `make verify-report`
+
+After a run, save the bot's report as `reports/latest.md` and check it against the answer key:
+
+```bash
+make verify-report                       # reads reports/latest.md and expected-issues.json
+make verify-report REPORT=other.md       # check another file
+```
+
+It prints `6/6 issues reported` and exits 0 only when every ID in `expected-issues.json` appears
+as a finding line (`<issue-id>  <file>:<line>`, optionally behind a Markdown bullet or backticks).
+Otherwise it prints `missing: <ids>` and exits non-zero (make reports that as `Error 1`). IDs the
+bot reports beyond the key, such as a check you added later, are ignored: they never make the check
+pass or fail. Exit 2 means a file is unusable (no report saved, or `make seed` not run).
+
+**How `reports/latest.md` is produced:** you save it by hand, by copying the report lines from the
+bot's thread (or its Run now result). The bot is in Reads mode, which asks before changes, and
+this repo never asks it to write files. A zero-token job can write the file directly instead:
+`python3 scripts/hygiene_checks.py sample-repo > reports/latest.md`.
+`docs/transcripts/verify-report.txt` shows a passing run and a run with one ID removed.
 
 ## Test
 
