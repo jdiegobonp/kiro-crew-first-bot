@@ -85,14 +85,36 @@ def test_real_crew_importer_accepts_the_bundle_when_installed():
     assert json.loads(done.stdout) == {"name": "hygiene-bot", "tz": "America/Bogota"}
 
 
-def test_check_captures_lists_the_m4_screenshots_until_a_human_adds_them(capsys):
-    todo = check_captures.missing(ROOT)
-    wanted = {rel for milestone, rel, _ in todo if milestone == "m4-bot-setup"}
-    if (ROOT / "docs/permissions-reads.png").exists():
-        pytest.skip("screenshots were captured")
-    assert wanted == {"docs/permissions-reads.png", "docs/heartbeat-disabled.png"}
-    assert check_captures.main() == 1
-    assert "NEEDS HUMAN CAPTURE m4-bot-setup" in capsys.readouterr().out
+def png_size(path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{path.name} is not a PNG"
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def test_the_m4_screenshots_are_the_captured_files_and_check_captures_no_longer_lists_them():
+    shots = {
+        "docs/permissions-reads.png": (554, 132),
+        "docs/heartbeat-disabled.png": (551, 679),
+    }
+    for rel, size in shots.items():
+        assert png_size(ROOT / rel) == size, rel
+    listed = {
+        rel for milestone, rel, _ in check_captures.missing(ROOT) if milestone == "m4-bot-setup"
+    }
+    assert listed == set()
+    guide = (ROOT / "docs/capture-needed/m4-screenshots.md").read_text(encoding="utf-8")
+    assert "NEEDS HUMAN CAPTURE" not in guide and guide.count("| done |") == 2
+
+
+def test_check_captures_lists_a_missing_m4_screenshot_with_its_guide(tmp_path, capsys):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/permissions-reads.png").write_bytes(b"x")
+    todo = {
+        rel: guide
+        for milestone, rel, guide in check_captures.missing(tmp_path)
+        if milestone == "m4-bot-setup"
+    }
+    assert todo == {"docs/heartbeat-disabled.png": "docs/capture-needed/m4-screenshots.md"}
 
 
 def test_check_captures_flags_the_m1_doctor_transcript_while_it_is_a_pre_signin_capture():

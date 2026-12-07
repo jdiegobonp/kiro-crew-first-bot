@@ -3,6 +3,7 @@ from pathlib import Path
 
 import check_captures
 import hygiene_checks
+import pytest
 import seed_issues
 import verify_report
 from test_snippet_contract import region_lines
@@ -73,7 +74,7 @@ def test_placeholder_is_marked_and_listed_until_a_human_captures_it():
 def test_a_finished_capture_shows_the_correction_memory_entry_six_findings_and_the_new_check():
     text = TRANSCRIPT.read_text(encoding="utf-8")
     if "NEEDS HUMAN CAPTURE" in text:
-        return
+        pytest.skip("memory-correction.txt is still waiting for the signed-in run")
     body = "\n".join(region_lines(text, "memory-correction-report"))
     assert "also flag files without a trailing newline" in body
     entry = re.search(r"Memory/Notes:(.*?)^next run:", body, re.S | re.M)
