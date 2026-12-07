@@ -6,7 +6,8 @@ hand and reviewed in a diff. Create it in the dashboard: Bots, New bot.
 <!-- region snippet:bot-goal-settings -->
 ## Bot: hygiene-bot
 
-**Goal (ongoing, approve the goal card):** keep sample-repo hygienic; report, never fix.
+**Goal (ongoing):** keep sample-repo hygienic; report, never fix. On the goal card, **untick the
+Heartbeat checkbox before approving** (it starts ticked).
 
 **Milestones (approve the bot's proposed milestones; edit them to match these):**
 1. Every run reports all six seeded issues in the skill's fixed format.
@@ -16,7 +17,7 @@ hand and reviewed in a diff. Create it in the dashboard: Bots, New bot.
 | Setting | Value | Where |
 | --- | --- | --- |
 | Permissions | **Reads** (new bots start in Trust) | Profile card, Settings, Permissions |
-| Heartbeat | **Off** (it is on by default) | Profile card, Schedules, first row |
+| Heartbeat | **Off** (untick it on the goal card before approving) | Profile card, Schedules, first row |
 | Schedule | One daily run at 07:00, timezone America/Bogota | Profile card, Schedules, New schedule |
 | Skill | repo-hygiene | Settings, Skills |
 
@@ -31,9 +32,14 @@ approval mode (and memory), so importing a bot never restores Reads.
 - **Model:** leave the default until the credit measurement says otherwise (see
   `docs/credits.md`).
 - **Where the repo is:** tell the bot the absolute path of your `sample-repo/` in its first
-  message. How a bot gets access to a folder outside its own workspace is not covered by the
-  docs this repo was built from; treat it as unverified and check the Tools panel on the first
-  run.
+  message. Per https://kiro.dev/docs/crew/bots/how-bots-work/: Reads "allows reads without
+  approval" and asks before other changes; a bot working in a Git repository gets its own Git
+  working tree and branch (Crew 0.12.0+); and that working tree and memory isolation are not a
+  filesystem permission boundary: file access depends on the permission mode. So the bot
+  may read your checkout or its own working-tree copy. Confirm in the Tools panel on the first
+  run which path it read. **Release gate:** that the bot really reads `sample-repo/` and reports
+  all six IDs is not yet proven; `make check-captures` fails until
+  `docs/transcripts/bot-read-run.txt` holds a real signed-in run (`docs/capture-needed/m6-bot-read-run.md`).
 - **Heartbeat check:** in the Schedules tab the Heartbeat row should read as disabled; capture
   it as `docs/heartbeat-disabled.png`.
 - **Permissions check:** Profile card, Settings, Permissions should show Reads; capture it as

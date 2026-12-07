@@ -1,0 +1,10 @@
+NEEDS HUMAN CAPTURE (release gate, m6-verify): a signed-in run that shows the bot READING sample-repo.
+
+Replace this file with the real evidence. `make check-captures` keeps failing until it holds a
+finding line (`<issue-id>  <file>:<line>`) for each of HYG-001 to HYG-006. Steps and exact
+commands: docs/capture-needed/m6-bot-read-run.md
+
+1. Which path the bot read, from the Tools panel (the checkout or the bot's own working tree):
+   <paste here>
+2. The bot's report from that run:
+   <paste here>

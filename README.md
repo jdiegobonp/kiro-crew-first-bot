@@ -128,14 +128,20 @@ re-import to pick up changes.
 ## Create the bot
 
 Follow `bot/BOT.md`: Bots, New bot; approve the goal ("keep sample-repo hygienic; report, never
-fix") and the milestones; then set **Permissions to Reads** (new bots start in Trust) and keep
-**Heartbeat off**. Reads is a manual step you verify every time: a `.kirobot` export does not
+fix") and the milestones, **unticking the Heartbeat checkbox on the goal card before you approve it**
+(Heartbeat is off by default, but that checkbox starts ticked and each wake costs credits); then set
+**Permissions to Reads** (new bots start in Trust). Reads is a manual step you verify every time: a `.kirobot` export does not
 include the approval mode. `make bot-export` builds an optional hand-made bundle
 (`bot/hygiene-bot.kirobot`); importing it raises an approval card and does not set Reads.
 
 Two screenshots prove the settings (`docs/permissions-reads.png`,
 `docs/heartbeat-disabled.png`). They need a signed-in Crew, so they are listed in
 `docs/capture-needed/` and `make check-captures` until a human adds them.
+
+`make check-captures` also gates the release on a signed-in run that shows the bot reading
+`sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
+allows reads without approval and that the bot's own Git working tree is not a permission boundary,
+but only a real run proves the bot reaches the repo.
 
 ## Test
 

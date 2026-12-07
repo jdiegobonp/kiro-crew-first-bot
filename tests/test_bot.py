@@ -99,3 +99,41 @@ def test_check_captures_flags_the_m1_doctor_transcript_while_it_is_a_pre_signin_
     marked = "NEEDS HUMAN CAPTURE" in (ROOT / "docs/transcripts/doctor-status.txt").read_text()
     todo = {rel for _, rel, _ in check_captures.missing(ROOT)}
     assert ("docs/transcripts/doctor-status.txt" in todo) == marked
+
+
+def test_check_captures_gates_the_release_on_a_real_bot_read_run(tmp_path):
+    (tmp_path / "docs/transcripts").mkdir(parents=True)
+    target = tmp_path / check_captures.BOT_READ_RUN
+
+    def listed():
+        return {rel for _, rel, _ in check_captures.missing(tmp_path)}
+
+    assert check_captures.BOT_READ_RUN in listed()  # absent
+    target.write_text("NEEDS HUMAN CAPTURE", encoding="utf-8")
+    assert check_captures.BOT_READ_RUN in listed()  # placeholder
+    five = "\n".join(f"HYG-00{n}  f.txt:{n}" for n in range(1, 6))
+    target.write_text(five, encoding="utf-8")
+    assert check_captures.BOT_READ_RUN in listed()  # five of six IDs
+    target.write_text(five + "\nHYG-006  g.sh:1\n", encoding="utf-8")
+    assert check_captures.BOT_READ_RUN not in listed()
+    prose = "\n".join(f"I saw HYG-00{n} somewhere" for n in range(1, 7))
+    target.write_text(prose, encoding="utf-8")
+    assert check_captures.BOT_READ_RUN in listed()  # IDs only in prose do not count
+
+
+def test_check_captures_points_the_m1_entry_at_the_real_transcript():
+    rows = {rel: guide for _, rel, guide in check_captures.CAPTURES}
+    assert rows["docs/transcripts/doctor-status.txt"] == "docs/transcripts/doctor-status.txt"
+    assert (ROOT / rows["docs/transcripts/bot-read-run.txt"]).exists()
+
+
+def test_bot_md_cites_the_docs_on_reads_and_the_workspace_and_warns_about_heartbeat():
+    text = (ROOT / "bot/BOT.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert "not covered by the docs" not in flat
+    assert "allows reads without approval" in flat
+    assert "not a filesystem permission boundary" in flat
+    assert "Git working tree" in flat and "Tools panel" in flat
+    assert "make check-captures" in flat
+    assert "untick the Heartbeat checkbox" in flat.replace("**", "")
+    assert "it is on by default" not in flat
