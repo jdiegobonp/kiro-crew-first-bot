@@ -35,6 +35,12 @@ install-skill: ## Copy skills/repo-hygiene into Crew's skills folder
 	mkdir -p $(SKILLS_DIR)
 	cp -r skills/repo-hygiene $(SKILLS_DIR)/
 
+bot-export: ## Build bot/hygiene-bot.kirobot (hand-made bundle, optional)
+	@$(PYTHON) scripts/build_kirobot.py
+
+check-captures: ## List evidence a human must capture on a signed-in run
+	@$(PYTHON) scripts/check_captures.py
+
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
@@ -53,4 +59,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures venv lint test security help

@@ -1,0 +1,49 @@
+# Bot setup: hygiene-bot
+
+This file is the source of truth for the bot's goal and settings, so the bot can be recreated by
+hand and reviewed in a diff. Create it in the dashboard: Bots, New bot.
+
+<!-- region snippet:bot-goal-settings -->
+## Bot: hygiene-bot
+
+**Goal (ongoing):** keep sample-repo hygienic; report, never fix. On the goal card, **untick the
+Heartbeat checkbox before approving** (it starts ticked).
+
+**Milestones (approve the bot's proposed milestones; edit them to match these):**
+1. Every run reports all six seeded issues in the skill's fixed format.
+2. A correction given in the thread shows up in the next run's report.
+3. Nothing in sample-repo is ever modified; any edit waits on an approval card.
+
+| Setting | Value | Where |
+| --- | --- | --- |
+| Permissions | **Reads** (new bots start in Trust) | Profile card, Settings, Permissions |
+| Heartbeat | **Off** (untick it on the goal card before approving) | Profile card, Schedules, first row |
+| Schedule | One daily run at 07:00, timezone America/Bogota | Profile card, Schedules, New schedule |
+| Skill | repo-hygiene | Settings, Skills |
+
+Reads is set by hand and verified with a screenshot every time. A `.kirobot` export excludes the
+approval mode (and memory), so importing a bot never restores Reads.
+<!-- endregion snippet:bot-goal-settings -->
+
+## Details outside the snippet
+
+- **Check-ins** (Profile card, Goals) stay off, their default. The only wake-up is the daily
+  schedule above, plus Run now.
+- **Model:** leave the default until the credit measurement says otherwise (see
+  `docs/credits.md`).
+- **Where the repo is:** tell the bot the absolute path of your `sample-repo/` in its first
+  message. Per https://kiro.dev/docs/crew/bots/how-bots-work/: Reads "allows reads without
+  approval" and asks before other changes; a bot working in a Git repository gets its own Git
+  working tree and branch (Crew 0.12.0+); and that working tree and memory isolation are not a
+  filesystem permission boundary: file access depends on the permission mode. So the bot
+  may read your checkout or its own working-tree copy. Confirm in the Tools panel on the first
+  run which path it read. **Release gate:** that the bot really reads `sample-repo/` and reports
+  all six IDs is not yet proven; `make check-captures` fails until
+  `docs/transcripts/bot-read-run.txt` holds a real signed-in run (`docs/capture-needed/m6-bot-read-run.md`).
+- **Heartbeat check:** in the Schedules tab the Heartbeat row should read as disabled; capture
+  it as `docs/heartbeat-disabled.png`.
+- **Permissions check:** Profile card, Settings, Permissions should show Reads; capture it as
+  `docs/permissions-reads.png`.
+- **`.kirobot` export:** `make bot-export` writes `bot/hygiene-bot.kirobot`, a hand-built file
+  with the goal, rules, skill and the daily schedule. It is an optional convenience and not a
+  UI export; importing it raises an approval card and leaves Permissions at Crew's default.

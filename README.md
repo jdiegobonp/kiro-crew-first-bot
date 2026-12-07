@@ -17,8 +17,8 @@ This repo is built in milestones, one pull request each:
 | --- | --- | --- |
 | m1-install | `make setup`, gateway check, CI | done |
 | m2-sample-repo | `sample-repo/`, `make seed`, `expected-issues.json` | done |
-| m3-skill | `skills/repo-hygiene/SKILL.md` | this PR |
-| m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | planned |
+| m3-skill | `skills/repo-hygiene/SKILL.md` | done |
+| m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | this PR |
 | m5-schedule | daily schedule and manual trigger | planned |
 | m6-verify | `make verify-report` | planned |
 | m7-memory | memory-correction transcript | planned |
@@ -124,6 +124,24 @@ By default `skills.max_triggered` is 0, so `triggers` do not inject the skill by
 Crew gives the agent an index of skills by name and description, so those two fields are what
 make the skill discoverable. A GitHub import is a snapshot pinned to the commit it resolved:
 re-import to pick up changes.
+
+## Create the bot
+
+Follow `bot/BOT.md`: Bots, New bot; approve the goal ("keep sample-repo hygienic; report, never
+fix") and the milestones, **unticking the Heartbeat checkbox on the goal card before you approve it**
+(Heartbeat is off by default, but that checkbox starts ticked and each wake costs credits); then set
+**Permissions to Reads** (new bots start in Trust). Reads is a manual step you verify every time: a `.kirobot` export does not
+include the approval mode. `make bot-export` builds an optional hand-made bundle
+(`bot/hygiene-bot.kirobot`); importing it raises an approval card and does not set Reads.
+
+Two screenshots prove the settings (`docs/permissions-reads.png`,
+`docs/heartbeat-disabled.png`). They need a signed-in Crew, so they are listed in
+`docs/capture-needed/` and `make check-captures` until a human adds them.
+
+`make check-captures` also gates the release on a signed-in run that shows the bot reading
+`sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
+allows reads without approval and that the bot's own Git working tree is not a permission boundary,
+but only a real run proves the bot reaches the repo.
 
 ## Test
 
