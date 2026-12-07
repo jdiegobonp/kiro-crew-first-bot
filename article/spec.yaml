@@ -88,3 +88,15 @@ sources:
   - "https://kiro.dev/docs/models/ (Free-tier column and credit multipliers: Auto 1.0x, Claude Sonnet 4.5 1.3x, Qwen3 Coder Next 0.05x, MiniMax M2.1 0.15x; accessed 2026-12-07)"
   - "https://kiro.dev/faq/ and https://kiro.dev/docs/billing/related-questions/ (subscriptions usable with Kiro Crew; credits per prompt vary; accessed 2026-12-07)"
   - "unverified: Free-tier credit sufficiency for Crew bot runs and per-run credit cost; whether `kirocrew cron --agent` accepts a bot name; whether bot custom schedules appear in `kirocrew cron list`; whether Reads mode allows writes to the bot's own workspace without approval; whether Free-tier models are selectable as a bot/worker model; `.kirobot` file format editability"
+
+# Gate 2 amendments, approved by Juan Diego 2026-12-07 (recorded by Orchestrator)
+amendments:
+  - id: A1
+    date: "2026-12-07"
+    change: "Milestones adopted from Blueprint: m1-install, m2-sample-repo, m3-skill, m4-bot-setup, m5-schedule, m6-verify, m7-memory, m8-approval-boundary, m9-credits, m10-cleanup. One PR per milestone."
+  - id: A2
+    date: "2026-12-07"
+    change: "Additional in-scope paths: scripts/verify_report.py, scripts/log_credits.py, docs/transcripts/*.txt (CLI captures with region markers), region markers in README.md and docs/credits.md."
+  - id: A3
+    date: "2026-12-07"
+    change: "Repo is private during build; Orchestrator makes it public before creating tag v1.0-article (skill import from GitHub requires public)."
