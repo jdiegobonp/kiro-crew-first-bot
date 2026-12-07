@@ -134,9 +134,12 @@ fix") and the milestones, **unticking the Heartbeat checkbox on the goal card be
 include the approval mode. `make bot-export` builds an optional hand-made bundle
 (`bot/hygiene-bot.kirobot`); importing it raises an approval card and does not set Reads.
 
-Two screenshots prove the settings (`docs/permissions-reads.png`,
-`docs/heartbeat-disabled.png`). They need a signed-in Crew, so they are listed in
-`docs/capture-needed/` and `make check-captures` until a human adds them.
+Two screenshots prove the settings, both captured from a real signed-in bot:
+`docs/permissions-reads.png` (Settings, Permissions: Reads) and `docs/heartbeat-disabled.png`
+(Schedules tab, Heartbeat off). The Schedules tab also shows a "Watching its tasks" row (Running,
+wakes when a task reports back or every 5 min). It is a built-in watcher for the bot's own open
+tasks, separate from Heartbeat and from your schedules, so Heartbeat being off is the setting that
+matters.
 
 `make check-captures` also gates the release on a signed-in run that shows the bot reading
 `sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
