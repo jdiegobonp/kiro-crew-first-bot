@@ -92,4 +92,10 @@ def test_check_captures_lists_the_m4_screenshots_until_a_human_adds_them(capsys)
         pytest.skip("screenshots were captured")
     assert wanted == {"docs/permissions-reads.png", "docs/heartbeat-disabled.png"}
     assert check_captures.main() == 1
-    assert "BLOCKED m4-bot-setup" in capsys.readouterr().out
+    assert "NEEDS HUMAN CAPTURE m4-bot-setup" in capsys.readouterr().out
+
+
+def test_check_captures_flags_the_m1_doctor_transcript_while_it_is_a_pre_signin_capture():
+    marked = "NEEDS HUMAN CAPTURE" in (ROOT / "docs/transcripts/doctor-status.txt").read_text()
+    todo = {rel for _, rel, _ in check_captures.missing(ROOT)}
+    assert ("docs/transcripts/doctor-status.txt" in todo) == marked

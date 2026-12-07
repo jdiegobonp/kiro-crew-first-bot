@@ -1,4 +1,4 @@
-# PLACEHOLDER: NOT A CAPTURE (m4-bot-setup) - blocked: scope
+# NEEDS HUMAN CAPTURE (m4-bot-setup)
 
 Two screenshots need a signed-in Kiro Crew with a real bot. They were not produced in this
 build because the build environment has no Kiro account, and nothing here is faked.
@@ -17,5 +17,5 @@ kirocrew token                        # prints the dashboard URL with an access 
 make check-captures                   # exits 0 once every capture exists
 ```
 
-Delete this file's row from `scripts/check_captures.py` only by adding the real screenshots.
+Delete this file once the real screenshots are in `docs/`.
 Do not include account names, emails or tokens in the screenshots.
