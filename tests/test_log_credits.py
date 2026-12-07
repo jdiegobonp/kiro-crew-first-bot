@@ -126,13 +126,12 @@ def test_make_targets_region_has_both_targets_and_fits():
 
 def test_zero_token_job_syntax_is_the_verified_one():
     body = "\n".join(region_lines((ROOT / "docs/credits.md").read_text(), "zero-token-cron-job"))
-    assert "kirocrew cron add" in body and "--command" in body
-    assert '--cron "0 7 * * *"' in body and "--timezone America/Bogota" in body
-    assert "--every" not in body.replace("(it is refused with --every)", "")
-    assert not re.search(
-        r"--approval-mode\s+auto", body.replace("Never add --approval-mode auto", "")
-    )
-    assert "--agent" not in body
+    code = "\n".join(line for line in body.splitlines() if not line.lstrip().startswith("#"))
+    assert "kirocrew cron add" in code and "--command" in code
+    assert '--cron "0 7 * * *"' in code and "--timezone America/Bogota" in code
+    assert "--every" not in code and "--agent" not in code
+    assert "--approval-mode" not in code
+    assert "Never add --approval-mode auto" in body
 
 
 def test_credits_doc_lists_the_four_fallbacks_and_the_measured_section_is_a_placeholder():
