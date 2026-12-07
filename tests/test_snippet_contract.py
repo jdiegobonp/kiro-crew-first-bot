@@ -21,6 +21,7 @@ SNIPPETS = [
     ("skill-report-format", "skills/repo-hygiene/SKILL.md", 15, "m3-skill"),
     ("skill-install-commands", "README.md", 10, "m3-skill"),
     ("bot-goal-settings", "bot/BOT.md", 25, "m4-bot-setup"),
+    ("schedule-manual-trigger", "README.md", 12, "m5-schedule"),
 ]
 
 

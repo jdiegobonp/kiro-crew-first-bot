@@ -22,6 +22,8 @@ CAPTURES = [
     ("m1-install", "docs/transcripts/doctor-status.txt", "docs/transcripts/doctor-status.txt"),
     ("m4-bot-setup", "docs/permissions-reads.png", "docs/capture-needed/m4-screenshots.md"),
     ("m4-bot-setup", "docs/heartbeat-disabled.png", "docs/capture-needed/m4-screenshots.md"),
+    ("m5-schedule", "docs/schedule-row.png", "docs/capture-needed/m5-schedule.md"),
+    ("m5-schedule", "docs/run-usage-footer.png", "docs/capture-needed/m5-schedule.md"),
     ("m6-verify", BOT_READ_RUN, "docs/capture-needed/m6-bot-read-run.md"),
 ]
 
