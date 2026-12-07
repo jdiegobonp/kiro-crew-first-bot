@@ -26,6 +26,9 @@ check-gateway: ## After sign-in: doctor, status, and the dashboard port
 	kirocrew status
 	@curl -fsS -o /dev/null http://localhost:$(PORT)/ && echo "gateway: running on port $(PORT)"
 
+seed: ## Plant 6 deterministic issues in sample-repo/ and write expected-issues.json
+	@$(PYTHON) scripts/seed_issues.py
+
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
@@ -44,4 +47,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway venv lint test security help
+.PHONY: setup check-gateway seed venv lint test security help
