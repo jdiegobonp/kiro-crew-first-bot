@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """List the evidence a human must capture on a signed-in Kiro Crew run.
 
-Exit 0 only when every capture exists and no NEEDS HUMAN CAPTURE marker is left. CI does not run this
-(it needs a real bot run); run `make check-captures` before tagging the article release.
+Exit 0 only when every capture exists and no NEEDS HUMAN CAPTURE marker is left. CI does not
+run this (it needs a real bot run); run `make check-captures` before tagging the article release.
 """
 
 from __future__ import annotations
