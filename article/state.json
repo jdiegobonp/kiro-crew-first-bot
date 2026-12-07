@@ -5,16 +5,49 @@
   "entered_at": "2026-12-07T17:37:00-05:00",
   "repo": "https://github.com/jdiegobonp/kiro-crew-first-bot",
   "idea": "Your first Kiro Crew bot on a laptop",
-  "gates": {"gate1_idea": "approved 2026-12-07", "gate2_outline": "pending", "gate3_final": "pending"},
+  "gates": {
+    "gate1_idea": "approved 2026-12-07",
+    "gate2_outline": "pending",
+    "gate3_final": "pending"
+  },
   "review_iterations": {},
   "release_tag": null,
   "medium_url": null,
   "history": [
-    {"at": "2026-12-07T17:16:00-05:00", "state": "IDEATION", "event": "Run started; Scout asked for ideas"},
-    {"at": "2026-12-07T17:27:00-05:00", "state": "IDEATION", "event": "Gate 1 shortlist v0 rejected"},
-    {"at": "2026-12-07T17:32:00-05:00", "state": "IDEATION", "event": "Gate 1 approved: idea 4 (shortlist v2)"},
-    {"at": "2026-12-07T17:35:00-05:00", "state": "SPEC_READY", "event": "spec.yaml written by Scout"},
-    {"at": "2026-12-07T17:37:00-05:00", "state": "SPEC_READY", "event": "Repo created (private), spec and state committed"},
-    {"at": "2026-12-07T17:37:00-05:00", "state": "OUTLINING", "event": "Handed off to Blueprint"}
+    {
+      "at": "2026-12-07T17:16:00-05:00",
+      "state": "IDEATION",
+      "event": "Run started; Scout asked for ideas"
+    },
+    {
+      "at": "2026-12-07T17:27:00-05:00",
+      "state": "IDEATION",
+      "event": "Gate 1 shortlist v0 rejected"
+    },
+    {
+      "at": "2026-12-07T17:32:00-05:00",
+      "state": "IDEATION",
+      "event": "Gate 1 approved: idea 4 (shortlist v2)"
+    },
+    {
+      "at": "2026-12-07T17:35:00-05:00",
+      "state": "SPEC_READY",
+      "event": "spec.yaml written by Scout"
+    },
+    {
+      "at": "2026-12-07T17:37:00-05:00",
+      "state": "SPEC_READY",
+      "event": "Repo created (private), spec and state committed"
+    },
+    {
+      "at": "2026-12-07T17:37:00-05:00",
+      "state": "OUTLINING",
+      "event": "Handed off to Blueprint"
+    },
+    {
+      "at": "2026-12-07T17:38:00-05:00",
+      "state": "OUTLINING",
+      "event": "Blueprint delivered outline.md + snippets.yaml (18 snippets); awaiting Gate 2"
+    }
   ]
 }
