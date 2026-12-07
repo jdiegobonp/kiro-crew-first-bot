@@ -58,6 +58,10 @@ Then sign in to Kiro on the Free tier from the dashboard (Settings, Kiro account
 make check-gateway  # doctor, status, and a check that the dashboard answers on port 5476
 ```
 
+What each piece tells you: `kirocrew doctor` exits 0 and shows the dashboard URL
+(`http://localhost:5476`); `kirocrew status` confirms the gateway is up (version and uptime; it
+does not print a port); and `make check-gateway` confirms the port really answers.
+
 Notes:
 
 - `make setup` runs `kirocrew setup --agent-only`. A plain `kirocrew setup` opens an interactive

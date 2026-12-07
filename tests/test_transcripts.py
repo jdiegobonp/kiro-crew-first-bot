@@ -25,10 +25,20 @@ def test_every_snippet_region_is_closed_exactly_once():
         assert len(set(starts)) == len(starts), f"duplicate region id in {path}"
 
 
-def test_doctor_status_transcript_shows_gateway_port_5476():
+def test_doctor_status_transcript_follows_the_a4_contract():
     text = (ROOT / "docs/transcripts/doctor-status.txt").read_text(encoding="utf-8")
-    assert "kirocrew doctor" in text
-    assert "kirocrew status" in text
-    assert "running gateway on port 5476" in text
-    assert "gateway: running on port 5476" in text
-    assert "$ echo $?\n0\n" in text
+    doctor = text.index("$ kirocrew doctor")
+    status = text.index("$ kirocrew status")
+    check = text.index("$ make check-gateway")
+    assert doctor < status < check, "order is doctor, status, then make check-gateway"
+    doctor_part, status_part, check_part = text[doctor:status], text[status:check], text[check:]
+    assert "http://localhost:5476" in doctor_part
+    assert "$ echo $?\n0\n" in doctor_part
+    assert "Kiro Crew v" in status_part and "Uptime:" in status_part
+    assert "5476" not in status_part, "kirocrew status does not print a port"
+    assert "gateway: running on port 5476" in check_part
+
+
+def test_doctor_status_transcript_is_marked_for_human_recapture():
+    text = (ROOT / "docs/transcripts/doctor-status.txt").read_text(encoding="utf-8")
+    assert "NEEDS HUMAN CAPTURE" in text
