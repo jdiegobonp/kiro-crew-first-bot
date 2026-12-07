@@ -56,13 +56,14 @@ def find_issues(repo: Path) -> list[tuple[str, str, int]]:
 def find_missing_trailing_newline(repo: Path) -> list[tuple[str, str, int]]:
     """HYG-007, the check added by the memory correction: non-empty text files not ending in \\n.
 
-    The line is the last line of the file. Not part of the six seeded issues.
+    Whole-file problem, so line 1, as the skill's report format says. Not one of the six seeded
+    issues.
     """
     found = []
     for path in _files(repo):
         raw = path.read_bytes()
         if raw and b"\0" not in raw and not raw.endswith(b"\n"):
-            found.append(("HYG-007", path.relative_to(repo).as_posix(), len(raw.splitlines())))
+            found.append(("HYG-007", path.relative_to(repo).as_posix(), 1))
     return found
 
 

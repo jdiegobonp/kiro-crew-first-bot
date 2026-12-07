@@ -1,11 +1,11 @@
 # region snippet:memory-correction-report
 # NEEDS HUMAN CAPTURE (m7-memory): not captured. It needs a signed-in Kiro Crew and a real bot run.
 # Steps and exact commands: docs/capture-needed/m7-memory.md
-# Replace everything between the region markers with the real transcript:
-#   1. the correction you typed in the bot thread
-#   2. the next run's report lines: the six original findings plus the trailing-newline check
+# Replace everything between the region markers with the real transcript, in this order:
+#   1. the correction you typed  2. the Memory/Notes entry  3. the next run's report lines
 > also flag files without a trailing newline
 <paste the bot's reply here>
+Memory/Notes: <paste the entry from Profile card > Profile > Memory or Notes>
 next run:
-<paste the next run's report lines here>
+<paste the next run's report lines: the six original findings plus the new check>
 # endregion snippet:memory-correction-report

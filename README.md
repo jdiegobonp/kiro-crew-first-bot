@@ -205,11 +205,14 @@ In the bot's thread, give it a correction:
 
 > also flag files without a trailing newline
 
-Open the bot's Profile card, Profile, Memory (or Notes) to confirm the correction is recorded, then
-run the bot again. The next report should hold the six original findings **plus** the new check.
+If an approval card appears for the bot's memory or notes, **approve it**: it changes the bot's own
+memory, not `sample-repo/`, and declining it loses the correction (the next run would not show the
+new check). Whether Reads mode raises that card is unverified until the capture answers it.
+Then open the bot's Profile card, Profile, Memory (or Notes) to confirm the correction is recorded,
+and run the bot again. The next report should hold the six original findings **plus** the new check.
 In the seeded `sample-repo/` exactly one file lacks a trailing newline (`data/export.csv`), so
 one extra line is expected. `scripts/hygiene_checks.py --trailing-newline sample-repo` prints what
-a correct report contains (`HYG-007  data/export.csv:110001`); it is a reference, not the bot.
+a correct report contains (`HYG-007  data/export.csv:1`); it is a reference, not the bot.
 `make verify-report` still passes, because extra findings are ignored.
 
 The transcript, `docs/transcripts/memory-correction.txt`, needs a signed-in run, so it is a marked

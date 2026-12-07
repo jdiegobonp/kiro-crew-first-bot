@@ -20,16 +20,14 @@ def test_trailing_newline_check_flags_only_files_that_lack_one(tmp_path):
     (tmp_path / "blob.bin").write_bytes(b"\x00\x01\x02")
     (tmp_path / ".git").mkdir()
     (tmp_path / ".git" / "HEAD").write_bytes(b"ref: x")
-    assert hygiene_checks.find_missing_trailing_newline(tmp_path) == [("HYG-007", "bad.txt", 3)]
+    assert hygiene_checks.find_missing_trailing_newline(tmp_path) == [("HYG-007", "bad.txt", 1)]
 
 
 def test_on_the_seeded_repo_exactly_one_file_lacks_a_trailing_newline(tmp_path, capsys):
     seed_issues.main(["--root", str(tmp_path)])
     capsys.readouterr()
     repo = tmp_path / "sample-repo"
-    assert hygiene_checks.find_missing_trailing_newline(repo) == [
-        ("HYG-007", "data/export.csv", 110001)
-    ]
+    assert hygiene_checks.find_missing_trailing_newline(repo) == [("HYG-007", "data/export.csv", 1)]
     assert {i for i, _f, _n in hygiene_checks.find_issues(repo)} == set(SIX)
 
 
@@ -72,13 +70,26 @@ def test_placeholder_is_marked_and_listed_until_a_human_captures_it():
     assert todo == {"docs/transcripts/memory-correction.txt"}
 
 
-def test_a_finished_capture_shows_the_correction_the_six_findings_and_the_new_check():
+def test_a_finished_capture_shows_the_correction_memory_entry_six_findings_and_the_new_check():
     text = TRANSCRIPT.read_text(encoding="utf-8")
     if "NEEDS HUMAN CAPTURE" in text:
         return
     body = "\n".join(region_lines(text, "memory-correction-report"))
     assert "also flag files without a trailing newline" in body
-    for issue_id in SIX:
-        assert re.search(rf"^{issue_id}\s+\S+:\d+", body, re.M), f"{issue_id} missing"
-    assert re.search(r"^HYG-0(0[7-9]|[1-9]\d)\s+\S+:\d+", body, re.M), "no new-check finding"
+    entry = re.search(r"Memory/Notes:(.*?)^next run:", body, re.S | re.M)
+    assert entry, "no Memory/Notes entry before the next run"
+    assert re.search(r"trailing newline", entry.group(1), re.I), (
+        "entry does not record the correction"
+    )
+    ids = {m.group(1) for m in verify_report.FINDING.finditer(body.split("next run:", 1)[1])}
+    assert set(SIX) <= ids, f"missing original findings: {sorted(set(SIX) - ids)}"
+    assert ids - set(SIX), "no finding for the new check"
     assert "/Users/" not in body
+
+
+def test_the_placeholder_asks_for_the_memory_or_notes_entry():
+    text = TRANSCRIPT.read_text(encoding="utf-8")
+    assert "Memory/Notes:" in text
+    assert "approve" in GUIDE.read_text(encoding="utf-8").lower()
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert "approval card appears for the bot's memory or notes, **approve it**" in readme
