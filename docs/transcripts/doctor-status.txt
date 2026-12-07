@@ -1,0 +1,19 @@
+# region snippet:doctor-status-output
+# NEEDS HUMAN CAPTURE: real output, Kiro Crew 0.14.3 on Linux, taken BEFORE Free-tier sign-in
+# (login is interactive). Re-run `make check-gateway` after sign-in and replace; "..." = trimmed.
+$ kirocrew doctor
+...
+  dashboard:   http://localhost:5476
+...
+  gateway:     ✅ running (token auth enabled)
+✅ Kiro Crew is ready!
+$ echo $?
+0
+$ kirocrew status
+Kiro Crew v0.14.3 👻
+  Uptime:      0m 24s
+...
+$ make check-gateway
+...
+gateway: running on port 5476
+# endregion snippet:doctor-status-output
