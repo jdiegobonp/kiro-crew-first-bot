@@ -1,11 +1,15 @@
 # region snippet:doctor-status-output
 # Real capture: macOS (Apple Silicon, Homebrew), Kiro Crew 0.14.3, signed in via KAS. "..." = trimmed.
+# Commands reordered to A4 order; `kirocrew doctor; echo $?` was typed as one line. Of
+# `make check-gateway` only its final output line was captured, not the invocation.
 $ kirocrew doctor
 ...
   kas auth:    ✅ Kiro Crew vault (signed in through Kiro Crew)
+...
   dashboard:   http://localhost:5476
 ...
   gateway:     ✅ running (token auth enabled)
+...
 ✅ Kiro Crew is ready!
 $ echo $?
 0
@@ -14,6 +18,5 @@ Kiro Crew v0.14.3 👻
   Uptime:      2m 8s
 ...
 $ make check-gateway
-...
 gateway: running on port 5476
 # endregion snippet:doctor-status-output

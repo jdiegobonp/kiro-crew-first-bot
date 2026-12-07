@@ -45,3 +45,13 @@ def test_doctor_status_transcript_is_a_finished_clean_capture():
     assert "/Users/" not in text and "/home/" not in text
     assert "signed in" in text
     assert not re.search(r"(?i)token[:=]\s*\S{8,}|secret[:=]|bearer\s", text)
+
+
+def test_doctor_status_transcript_discloses_reordering_and_trims():
+    lines = (ROOT / "docs/transcripts/doctor-status.txt").read_text(encoding="utf-8").splitlines()
+    header = " ".join(line for line in lines if line.startswith("#"))
+    assert "reordered" in header and "final output line" in header
+    kas = next(i for i, line in enumerate(lines) if "kas auth:" in line)
+    assert lines[kas + 1] == "..." and "dashboard:" in lines[kas + 2]
+    ready = next(i for i, line in enumerate(lines) if "Kiro Crew is ready!" in line)
+    assert lines[ready - 1] == "..." and "gateway:" in lines[ready - 2]
