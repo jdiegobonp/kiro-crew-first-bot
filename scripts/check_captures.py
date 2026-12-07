@@ -11,10 +11,13 @@ import re
 import sys
 from pathlib import Path
 
+import log_credits
+
 ROOT = Path(__file__).resolve().parent.parent
 MARKER = "NEEDS HUMAN CAPTURE"
 
 BOT_READ_RUN = "docs/transcripts/bot-read-run.txt"
+CREDITS_LOG = "credits-log.csv"
 SIX_IDS = [f"HYG-00{n}" for n in range(1, 7)]
 
 # (milestone, file, guide that says exactly what to capture)
@@ -27,6 +30,8 @@ CAPTURES = [
     ("m6-verify", BOT_READ_RUN, "docs/capture-needed/m6-bot-read-run.md"),
     ("m6-verify", "docs/transcripts/verify-report.txt", "docs/capture-needed/m6-bot-read-run.md"),
     ("m7-memory", "docs/transcripts/memory-correction.txt", "docs/capture-needed/m7-memory.md"),
+    ("m9-credits", CREDITS_LOG, "docs/capture-needed/m9-credits.md"),
+    ("m9-credits", "docs/credits.md", "docs/capture-needed/m9-credits.md"),
 ]
 
 
@@ -41,7 +46,9 @@ def missing(root: Path = ROOT) -> list[tuple[str, str, str]]:
         path = root / rel
         if not path.exists():
             todo.append((milestone, rel, guide))
-        elif path.suffix == ".txt" and MARKER in path.read_text(encoding="utf-8"):
+        elif path.suffix in {".txt", ".md"} and MARKER in path.read_text(encoding="utf-8"):
+            todo.append((milestone, rel, guide))
+        elif rel == CREDITS_LOG and log_credits.release_problems(path, root / "runs.log"):
             todo.append((milestone, rel, guide))
         elif rel == BOT_READ_RUN and not reports_all_six(path.read_text(encoding="utf-8")):
             todo.append((milestone, rel, guide))

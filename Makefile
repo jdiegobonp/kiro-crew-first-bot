@@ -46,6 +46,18 @@ REPORT ?= reports/latest.md
 verify-report: ## Exit 0 only if every seeded issue ID is in $(REPORT)
 	@$(PYTHON) scripts/verify_report.py --report "$(REPORT)"
 
+# region snippet:credits-make-targets
+TRIGGER ?= manual
+SOURCE ?= usage-footer
+
+log-credits: ## Log one bot run: make log-credits CREDITS=0.4 MODEL=auto [TRIGGER=scheduled]
+	@$(PYTHON) scripts/log_credits.py --trigger "$(TRIGGER)" --model "$(MODEL)" \
+	  --credits "$(CREDITS)" --source "$(SOURCE)"
+
+check-credits-log: ## credits-log.csv rows must match runs.log, every credits value set
+	@$(PYTHON) scripts/log_credits.py --check
+# endregion snippet:credits-make-targets
+
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
@@ -64,4 +76,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log venv lint test security help
