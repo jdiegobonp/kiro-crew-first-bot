@@ -2,7 +2,7 @@ SHELL := /bin/bash
 .SHELLFLAGS := -o pipefail -c
 .DEFAULT_GOAL := help
 
-PORT ?= 5476
+PORT ?= $(or $(KIROCREW_PORT),5476)
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 # region snippet:make-setup-target
@@ -12,8 +12,10 @@ CREW_INSTALLER ?= https://download.crew.kiro.dev/cli.sh
 export PATH := $(HOME)/.local/bin:$(PATH)
 
 setup: ## Install or validate Kiro Crew, then run setup and doctor
-	@python3 scripts/crew_version.py --min $(CREW_MIN) || \
-	  curl -fsSL $(CREW_INSTALLER) | sh -s -- --version $(CREW_TESTED)
+	@python3 scripts/crew_version.py --min $(CREW_MIN) || { rc=$$?; \
+	  [ $$rc -ne 3 ] || exit $$rc; \
+	  curl -fsSL $(CREW_INSTALLER) | sh -s -- --version $(CREW_TESTED); }
+# --agent-only: non-interactive. Run plain 'kirocrew setup' to change workspace or timezone.
 	kirocrew setup --agent-only
 	kirocrew doctor
 	@echo "Next: sign in to Kiro (dashboard > Settings > Kiro account), then: make check-gateway"

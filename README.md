@@ -38,7 +38,11 @@ This repo is built in milestones, one pull request each:
 ## Tested version
 
 Kiro Crew **0.14.3** (stable channel, released 2026-12-07), minimum supported **0.14.2**.
-`make setup` was verified on Ubuntu 24.04 (x86_64): the pinned install took about 30 seconds.
+`make setup` was verified on **Ubuntu 24.04 (x86_64)** only: the pinned install took about
+30 seconds. **macOS and Windows are untested.** On macOS, if the desktop app does not put
+`kirocrew` on your `PATH` (the Crew docs do not say), `make setup` will not see the app's copy and
+will install the wheel next to it. Put the app's CLI on `PATH` first, or skip `make setup` and run
+`kirocrew doctor` yourself, to avoid two copies.
 
 ## Setup
 
@@ -64,7 +68,11 @@ Notes:
   installer, pinned to the tested version (the installer verifies a signed manifest).
 - The installer puts `kirocrew` in `~/.local/bin`; `make` adds that to its own `PATH`, but add it
   to your shell `PATH` to run `kirocrew` directly.
-- Configuration lives in `.env.example` (only the dashboard port; no secrets).
+- If `kirocrew --version` is found but fails or prints nothing readable, `make setup` stops with
+  an error instead of reinstalling over it.
+- The dashboard port defaults to 5476. `make check-gateway` follows `KIROCREW_PORT` if it is set
+  in your environment (Crew reads the same variable). `make` does not load `.env`, so
+  `.env.example` only documents the variable: `export KIROCREW_PORT=5477` yourself.
 
 ## Test
 
@@ -86,7 +94,9 @@ model. Bot runs do; what a run costs is measured in the credits milestone and re
 
 ## Cleanup
 
-Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). Removing the
+Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). If you use the
+desktop app, quit the app instead: `kirocrew stop` refuses while the app supervises the gateway,
+because the app would start it again. Removing the
 bot's schedule and resetting the sample repo (`make clean`) arrives in m10.
 
 ## License
