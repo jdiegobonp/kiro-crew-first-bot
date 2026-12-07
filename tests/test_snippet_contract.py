@@ -28,6 +28,7 @@ SNIPPETS = [
     ("log-credits-row", "scripts/log_credits.py", 25, "m9-credits"),
     ("credits-make-targets", "Makefile", 15, "m9-credits"),
     ("zero-token-cron-job", "docs/credits.md", 12, "m9-credits"),
+    ("make-clean-target", "Makefile", 15, "m10-cleanup"),
 ]
 
 

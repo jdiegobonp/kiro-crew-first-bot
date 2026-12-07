@@ -24,7 +24,7 @@ This repo is built in milestones, one pull request each:
 | m7-memory | memory-correction transcript | done (transcript needs human capture) |
 | m8-approval-boundary | approval-boundary transcript | planned |
 | m9-credits | `make log-credits`, `docs/credits.md` | this PR (measurements need human capture) |
-| m10-cleanup | `make clean` | planned |
+| m10-cleanup | `make clean`, `scripts/remove_schedule.py` | this PR |
 
 ## Prerequisites
 
@@ -259,10 +259,36 @@ Nothing in this repo uses AWS.
 
 ## Cleanup
 
+```bash
+make clean      # remove the schedule, reset sample-repo, delete the seeded files
+kirocrew stop   # stop the gateway
+```
+
+`make clean` does three things, in this order:
+
+1. **Schedule.** `scripts/remove_schedule.py` reads `kirocrew cron list` and runs
+   `kirocrew cron remove <id>` for each job named `daily-repo-hygiene` (the bot's schedule) or
+   `hygiene-checks` (the zero-token job from `docs/credits.md`). Other jobs are left alone. If it
+   cannot (no `kirocrew` on PATH, gateway not running, or no matching job) it prints the manual
+   step and carries on: open the dashboard, Bots, your bot, Profile card, Schedules, and delete
+   `daily-repo-hygiene`. A schedule left behind keeps spending credits, so check it by hand if the
+   output says "manual step". If `cron remove` itself fails, the command exits 1 so you notice.
+2. **Reset.** `git -C sample-repo checkout -- .` and `git -C sample-repo clean -fd` undo anything
+   edited or added in the sample repo's own working tree. The seeded issues are committed in that
+   repo, so this alone does not remove them; step 3 does. A reset error stops the clean before
+   anything is deleted.
+3. **Delete.** `rm -rf sample-repo expected-issues.json`. Run `make seed` for a fresh copy. A
+   symlinked `sample-repo` is refused.
+
+`make clean` does not delete the bot, its memory, or your reports: `reports/latest.md`,
+`credits-log.csv`, `runs.log` and `docs/` stay. Deleting the bot is a dashboard action and, per the
+Kiro docs, keeps its workspace, memory and transcripts, so review or remove those there. A bot in a
+Git repository also works in its own working tree and branch; `make clean` resets `sample-repo`, not
+those, so remove them with the bot (the approval-boundary milestone looks at this and is on hold).
+
 Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). If you use the
 desktop app, quit the app instead: `kirocrew stop` refuses while the app supervises the gateway,
-because the app would start it again. Removing the
-bot's schedule and resetting the sample repo (`make clean`) arrives in m10.
+because the app would start it again.
 
 ## License
 

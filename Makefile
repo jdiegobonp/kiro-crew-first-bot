@@ -58,6 +58,14 @@ check-credits-log: ## credits-log.csv rows must match runs.log, every credits va
 	@$(PYTHON) scripts/log_credits.py --check
 # endregion snippet:credits-make-targets
 
+# region snippet:make-clean-target
+clean: ## Remove the schedule, reset sample-repo, delete the seeded files
+	@$(PYTHON) scripts/remove_schedule.py
+	@[ ! -L sample-repo ] || { echo "sample-repo is a symlink; not touching it"; exit 1; }
+	@[ ! -d sample-repo/.git ] || { git -C sample-repo checkout -- . && git -C sample-repo clean -fd; }
+	rm -rf sample-repo expected-issues.json
+# endregion snippet:make-clean-target
+
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements-dev.txt
@@ -76,4 +84,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log clean venv lint test security help
