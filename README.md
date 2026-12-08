@@ -250,13 +250,16 @@ byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the m7 c
 at `6/6`, because `HYG-007` stays out of `expected-issues.json` and extra findings are ignored.
 
 In the 2026-12-08 m7 capture (`docs/transcripts/memory-correction.txt`), the `12:58` correction
-via `kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson with no approval card
-and the `13:00` new-session run carried it over. The `13:01` report produced `HYG-001..006` (6/6)
-plus `"HYG-007 fired on nothing — all files end with a newline"` because the bot's scanner used
-`continue` after `HYG-005` (>1 MB) and skipped all remaining checks for `data/export.csv` (last
-byte `0x31`). `skills/repo-hygiene/SKILL.md` and `scripts/hygiene_checks.py` now require running
-every check on every file without short-circuiting on `HYG-005`. That transcript clears `m7-memory`
-in `make check-captures` (`docs/capture-needed/m7-memory.md`); a `Memory > Lessons` screenshot is
+via `kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson with no approval card,
+and the lesson was applied when the `13:00` prompt asked to apply saved lessons (unprompted recall
+not tested). The `13:01` report produced `HYG-001..006` (6/6) plus `"HYG-007 fired on nothing — all
+files end with a newline"` because the bot's scanner used `continue` after `HYG-005` (>1 MB) and
+skipped all remaining checks for `data/export.csv` (last byte `0x31`). `skills/repo-hygiene/SKILL.md`
+and `scripts/hygiene_checks.py` now require running every check on every file without
+short-circuiting on `HYG-005`. Note: in the `12:59` headless scan, a tool approval ended
+`kirocrew chat --headless` with exit `3` — never use trust mode (`--approval-mode trust`) as a
+workaround, because it would auto-approve writes. That transcript clears `m7-memory` in
+`make check-captures` (`docs/capture-needed/m7-memory.md`); a `Memory > Lessons` screenshot is
 optional extra evidence, not a blocker.
 Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the

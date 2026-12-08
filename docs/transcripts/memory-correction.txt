@@ -5,9 +5,9 @@
 #   asks 0): bot called learn_add and saved the lesson; no approval card appeared for the write.
 # - 12:59 aborted headless scan: stopped at the first read approval (find), exit 3, 0.2165 cr
 #   (did not use --approval-mode trust, which would auto-approve writes).
-# - 13:00 dashboard thread run: the 13:00 prompt asked the bot to apply saved lessons; it then
-#   included HYG-007 in its scanner, but HYG-005 (>1 MB) `continue` skipped the remaining checks
-#   for that file.
+# - 13:00 dashboard thread run: the lesson was applied when the 13:00 prompt asked to apply saved
+#   lessons (unprompted recall not tested); the bot then included HYG-007 in its scanner, but
+#   HYG-005 (>1 MB) `continue` skipped the remaining checks for that file.
 # - 13:01 report: HYG-001..006 at 6/6 (`make verify-report` -> "6/6 issues reported", exit 0;
 #   `make check-boundary` exit 0), plus "HYG-007 fired on nothing — all files end with a newline".
 #   A Memory > Lessons screenshot is optional extra evidence, not a blocker.

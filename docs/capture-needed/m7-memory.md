@@ -11,9 +11,12 @@ evidence, not a blocker.
   a check HYG-007: flag any file that is missing a trailing newline. This check comes after the
   six checks defined in skills/repo-hygiene/SKILL.md."` No approval card appeared for the lesson
   write.
-- **13:00 new-session dashboard run -> 13:01 report:** the lesson carried into a new session. The
-  bot reported `HYG-001..006` (`6/6`, `make verify-report` exit 0; `make check-boundary` exit 0)
-  and `"HYG-007 fired on nothing — all files end with a newline"`.
+- **12:59 aborted headless scan:** stopped at the first read approval (`find`), exit `3`,
+  `0.2165` cr (did not use `--approval-mode trust`, which would auto-approve writes).
+- **13:00 dashboard thread run -> 13:01 report:** the lesson was applied when the 13:00 prompt
+  asked to apply saved lessons (unprompted recall not tested). The bot reported `HYG-001..006`
+  (`6/6`, `make verify-report` exit 0; `make check-boundary` exit 0) and `"HYG-007 fired on
+  nothing — all files end with a newline"`.
 - **Why HYG-007 missed `data/export.csv`:** in the seeded `sample-repo/`, `data/export.csv` lacks
   a trailing newline (last byte `0x31`), so the expected `HYG-007` finding is `data/export.csv:1`.
   The bot's scanner used `continue` after `HYG-005` (>1 MB) and skipped the remaining checks for
