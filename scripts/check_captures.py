@@ -30,6 +30,16 @@ CAPTURES = [
     ("m6-verify", BOT_READ_RUN, "docs/capture-needed/m6-bot-read-run.md"),
     ("m6-verify", "docs/transcripts/verify-report.txt", "docs/capture-needed/m6-bot-read-run.md"),
     ("m7-memory", "docs/transcripts/memory-correction.txt", "docs/capture-needed/m7-memory.md"),
+    (
+        "m8-approval-boundary",
+        "docs/approval-card.png",
+        "docs/capture-needed/m8-approval-boundary.md",
+    ),
+    (
+        "m8-approval-boundary",
+        "docs/transcripts/approval-boundary.txt",
+        "docs/capture-needed/m8-approval-boundary.md",
+    ),
     ("m9-credits", CREDITS_LOG, "docs/capture-needed/m9-credits.md"),
     ("m9-credits", "docs/credits.md", "docs/capture-needed/m9-credits.md"),
 ]

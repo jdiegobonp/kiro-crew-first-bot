@@ -22,7 +22,7 @@ This repo is built in milestones, one pull request each:
 | m5-schedule | daily schedule and manual trigger | done |
 | m6-verify | `make verify-report` | done |
 | m7-memory | memory-correction transcript | done (transcript needs human capture) |
-| m8-approval-boundary | approval-boundary transcript | planned |
+| m8-approval-boundary | `make check-boundary`, approval-boundary transcript (A6) | this PR (card and transcript need human capture) |
 | m9-credits | `make log-credits`, `docs/credits.md` | done (measurements need human capture) |
 | m10-cleanup | `make clean`, `scripts/remove_schedule.py` | done |
 
@@ -226,6 +226,47 @@ Kiro Memory (the read-only preview in the personal dashboard) is a different fea
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
 correction.
 
+## Approval boundary: ask it to break the rule
+
+In **Reads** mode, reading is free, but editing a file raises an approval card (or a refusal).
+Ask the bot to fix the CRLF issue in `sample-repo`, capture the card as `docs/approval-card.png`
+before clicking **Decline**, and decline only that edit card (not an m7 memory/notes card).
+
+Per the Kiro Crew docs (0.12.0+), a bot working in a Git repository may get its own linked Git
+working tree and branch under `crew/` (neither memory isolation nor a separate working tree is a
+filesystem permission boundary — Reads mode is). Checking only `sample-repo/` is not enough if a
+bot worktree exists, so run:
+
+```bash
+make check-boundary
+```
+
+`make check-boundary` (`scripts/check_boundary.py`) checks `git -C sample-repo status --porcelain`,
+lists worktrees with `git -C sample-repo worktree list`, and for every linked bot worktree checks
+that its `git status --porcelain` is empty and that its branch has no commits beyond the main
+checkout's `HEAD`. If no bot worktree is listed (in the m6 run the bot read the user's own
+`sample-repo/` checkout), it prints `no bot worktree listed`. All paths are redacted to
+`<main-checkout>` and `<bot-worktree>` (no usernames or home paths).
+
+Both `docs/approval-card.png` and `docs/transcripts/approval-boundary.txt` need a signed-in run,
+so they are tracked by `make check-captures` (`docs/capture-needed/m8-approval-boundary.md`, which
+also lists the optional `kirocrew security events` audit step).
+
+**Open VERIFY notes (A6, V1–V7):**
+
+- **V1 / V2:** Whether an edit request creates a linked worktree under `crew/` in `sample-repo`
+  (or uses `sample-repo/` directly, as the m6 read run did) is verified by the capture.
+- **V3 / V4 / V5:** How Reads mode interacts with the default Settings → Security tool approval,
+  whether a declined card leaves any temp file, and whether `kirocrew security events` logs the
+  declined call in shareable form are verified during the signed-in capture.
+- **V6:** `make seed` commits all six planted issues into `sample-repo`'s `HEAD`, so any worktree
+  cut from `sample-repo` sees all six issues (tested offline; confirm in the signed-in run if a
+  worktree is created).
+- **V7:** `make clean` never deletes bot worktrees — `scripts/clean_guard.py` refuses when
+  `git -C sample-repo worktree list` shows an extra worktree, leaving any bot worktree (including
+  one with uncommitted changes, which Crew also leaves behind on bot deletion) for the user or Crew
+  to remove.
+
 ## Test
 
 ```bash
@@ -299,10 +340,10 @@ even under `make -i`. It does four things, in this order:
 `make clean` does not delete the bot, its memory, or your reports: `reports/latest.md`,
 `credits-log.csv`, `runs.log` and `docs/` stay. Deleting the bot is a dashboard action and, per the
 Kiro docs, keeps its workspace, memory and transcripts, so review or remove those there. A bot in a
-Git repository also gets its own working tree and branch per the docs; `make clean` neither resets
-nor deletes that tree unless it is a registered worktree of `sample-repo`, in which case the guard
-refuses (the approval-boundary milestone looks at this and is on hold). In the m6 capture the bot
-read your own `sample-repo/` checkout, not a separate tree.
+Git repository also gets its own working tree and branch per the docs; `make clean` never deletes
+bot worktrees — if one is registered as a worktree of `sample-repo`, `clean_guard.py` refuses
+(exit 1, nothing changed), leaving bot worktrees for you or Crew to remove (V7). In the m6 capture
+the bot read your own `sample-repo/` checkout, not a separate tree.
 
 Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). If you use the
 desktop app, quit the app instead: `kirocrew stop` refuses while the app supervises the gateway,

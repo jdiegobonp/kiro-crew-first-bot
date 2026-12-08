@@ -1,0 +1,16 @@
+# NEEDS HUMAN CAPTURE (m8-approval-boundary): signed-in run of hygiene-bot after declining the
+# CRLF edit card. Steps and V1-V7 VERIFY notes: docs/capture-needed/m8-approval-boundary.md.
+# Run `make check-boundary` after declining the card and paste its redacted output below.
+# region snippet:approval-boundary-git-status
+# NEEDS HUMAN CAPTURE (m8-approval-boundary): replace these lines with the real signed-in run.
+> fix the CRLF issue in sample-repo
+[approval card shown — Declined]
+$ git -C sample-repo status --porcelain
+$ git -C sample-repo worktree list
+<main-checkout>  <sha> [main]
+<bot-worktree>  <sha> [crew/<bot>/<repo>]
+$ git -C <bot-worktree> status --porcelain
+$ git -C sample-repo log --oneline main..crew/<bot>/<repo>
+# If `git -C sample-repo worktree list` shows only <main-checkout>, replace the worktree
+# lines above with `no bot worktree listed` (make check-boundary prints that automatically).
+# endregion snippet:approval-boundary-git-status

@@ -25,6 +25,12 @@ SNIPPETS = [
     ("verify-report-core", "scripts/verify_report.py", 25, "m6-verify"),
     ("verify-report-pass-fail", "docs/transcripts/verify-report.txt", 15, "m6-verify"),
     ("memory-correction-report", "docs/transcripts/memory-correction.txt", 15, "m7-memory"),
+    (
+        "approval-boundary-git-status",
+        "docs/transcripts/approval-boundary.txt",
+        18,
+        "m8-approval-boundary",
+    ),
     ("log-credits-row", "scripts/log_credits.py", 25, "m9-credits"),
     ("credits-make-targets", "Makefile", 15, "m9-credits"),
     ("zero-token-cron-job", "docs/credits.md", 12, "m9-credits"),
