@@ -1,10 +1,27 @@
-NEEDS HUMAN CAPTURE (release gate, m6-verify): a signed-in run that shows the bot READING sample-repo.
+# Real capture (m6-verify): a signed-in Kiro Crew run of hygiene-bot (scan 2026-12-07T23:48Z).
+# Both sections are the bot's own output, pasted verbatim, with one edit: the home path in the
+# location block was redacted from /Users/<user>/... to ~.
+# Steps: docs/capture-needed/m6-bot-read-run.md
 
-Replace this file with the real evidence. `make check-captures` keeps failing until it holds a
-finding line (`<issue-id>  <file>:<line>`) for each of HYG-001 to HYG-006. Steps and exact
-commands: docs/capture-needed/m6-bot-read-run.md
+1. Where the bot read, from its Findings block (the bot read the repo's own sample-repo/ checkout):
+Findings
+Repo location: ~/Documents/jdiegobonp/kiro-crew-first-bot/sample-repo
+Workspace root: empty — no scan script, skill, or cron job exists yet.
+Repo contents:
+- src/app.py — tiny Python module
+- requirements.txt — 2 deps (one pinned, one not)
+- config/settings.env — contains a fake AWS key
+- data/export.csv — 1.6 MB binary/data file tracked in git
+- docs/usage.md — stub
+- scripts/build.sh — stub
+- No .gitignore, .github/, .pre-commit-config.yaml, pyproject.toml, or any linter config
+Git history: one commit — "seed: sample repo with six planted hygiene issues"
 
-1. Which path the bot read, from the Tools panel (the checkout or the bot's own working tree):
-   <paste here>
-2. The bot's report from that run:
-   <paste here>
+2. The bot's report from that run, verbatim:
+HYG-001  config/settings.env:3
+HYG-002  requirements.txt:2
+HYG-003  README.md:6
+HYG-004  src/app.py:7
+HYG-005  data/export.csv:1
+HYG-006  scripts/build.sh:1
+6 findings

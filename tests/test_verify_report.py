@@ -130,31 +130,83 @@ BOT_RUN = ROOT / "docs/transcripts/bot-read-run.txt"
 TRANSCRIPT = ROOT / "docs/transcripts/verify-report.txt"
 
 
-def test_verify_report_transcript_placeholder_points_at_the_one_real_capture():
-    text = TRANSCRIPT.read_text(encoding="utf-8")
-    if "NEEDS HUMAN CAPTURE" not in text:
-        pytest.skip("captured; the guard below checks it")
-    body = "\n".join(region_lines(text, "verify-report-pass-fail"))
-    assert "docs/transcripts/bot-read-run.txt" in body
+def report_lines(text):
+    return [line for line in text.splitlines() if line.startswith("HYG-")]
+
+
+def test_the_bot_read_capture_is_complete_and_both_m6_rows_are_cleared():
+    import check_captures
+
+    text = BOT_RUN.read_text(encoding="utf-8")
+    assert "NEEDS HUMAN CAPTURE" not in text
+    assert "NEEDS HUMAN CAPTURE" not in TRANSCRIPT.read_text(encoding="utf-8")
+    listed = {
+        rel for milestone, rel, _g in check_captures.missing(ROOT) if milestone == "m6-verify"
+    }
+    assert listed == set()
+
+
+def test_the_bot_read_capture_is_the_verbatim_report_plus_the_redacted_location_block(
+    tmp_path, capsys
+):
+    text = BOT_RUN.read_text(encoding="utf-8")
+    assert report_lines(text) == [f"{i}  {f}:{n}" for i, (f, n) in LOCATIONS.items()]
+    assert text.rstrip().endswith("6 findings")
+    assert "Repo location: ~/Documents/jdiegobonp/kiro-crew-first-bot/sample-repo" in text
+    assert "Git history: one commit" in text
+    assert "/Users/<user>/... to ~" in text
+    # no real home path, account name or token
+    assert "/Users/" not in text.replace("/Users/<user>/", "")
+    assert "/home/" not in text and "token" not in text.lower()
     assert "reports/bot-run" not in text
 
 
-def test_a_finished_bot_capture_scores_six_of_six_and_the_transcript_shows_both_runs(
-    tmp_path, capsys
-):
-    """Needs the human capture. Skipped while the marker is present."""
-    if "NEEDS HUMAN CAPTURE" in BOT_RUN.read_text(encoding="utf-8"):
-        pytest.skip("bot-read-run.txt is still waiting for the signed-in run")
+def test_the_bot_read_capture_scores_six_of_six_against_a_fresh_seed(tmp_path, capsys):
     _repo, key_path = seeded(tmp_path, capsys)
     args = ["--report", str(BOT_RUN), "--expected", str(key_path)]
     assert verify_report.main(args) == 0
     assert capsys.readouterr().out == "6/6 issues reported\n"
 
+
+def test_the_verify_transcript_matches_what_the_command_prints_on_the_capture(tmp_path, capsys):
+    """Re-runs both commands from the transcript and compares their output line for line."""
+    _repo, key_path = seeded(tmp_path, capsys)
     text = TRANSCRIPT.read_text(encoding="utf-8")
     body = "\n".join(region_lines(text, "verify-report-pass-fail"))
     assert "NEEDS HUMAN CAPTURE" not in body
-    assert "6/6 issues reported" in body
-    assert "5/6 issues reported" in body and "missing: HYG-" in body
+    assert "$ make verify-report REPORT=docs/transcripts/bot-read-run.txt" in body
+    assert "$ grep -v '^HYG-004' docs/transcripts/bot-read-run.txt" in body
+    assert "$ make verify-report REPORT=/tmp/one-missing.md" in body
+    one_missing = tmp_path / "one-missing.md"
+    one_missing.write_text(
+        "".join(
+            line
+            for line in BOT_RUN.read_text(encoding="utf-8").splitlines(keepends=True)
+            if not line.startswith("HYG-004")
+        ),
+        encoding="utf-8",
+    )
+    for report, code in ((BOT_RUN, 0), (one_missing, 1)):
+        args = ["--report", str(report), "--expected", str(key_path)]
+        assert verify_report.main(args) == code
+        printed = capsys.readouterr().out
+        assert printed in body + "\n", printed
+    assert "exit 0" in body and "exit 2" in body
+
+
+def test_a_capture_whose_only_marker_is_one_section_still_counts_as_incomplete(tmp_path):
+    import check_captures
+
+    target = tmp_path / check_captures.BOT_READ_RUN
+    target.parent.mkdir(parents=True)
+    done = BOT_RUN.read_text(encoding="utf-8")
+    target.write_text(done, encoding="utf-8")
+    assert check_captures.BOT_READ_RUN not in {r for _m, r, _g in check_captures.missing(tmp_path)}
+    target.write_text(
+        done.replace("Repo location:", "NEEDS HUMAN CAPTURE (location)\nRepo location:"),
+        encoding="utf-8",
+    )
+    assert check_captures.BOT_READ_RUN in {r for _m, r, _g in check_captures.missing(tmp_path)}
 
 
 def test_a_leading_sample_repo_prefix_on_the_reported_path_is_ignored(tmp_path, key, capsys):
