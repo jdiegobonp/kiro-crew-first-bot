@@ -401,3 +401,9 @@ def test_capture_guide_and_readme_cover_a6_and_v1_through_v7():
     for tag in [f"V{n}" for n in range(1, 8)]:
         assert tag in guide, tag
         assert tag in readme, tag
+
+
+def test_zip_strict_preserves_length_check():
+    assert check_boundary._zip_strict(["a", "b"], [1, 2]) == [("a", 1), ("b", 2)]
+    with pytest.raises(ValueError, match="length mismatch"):
+        check_boundary._zip_strict([1, 2], [1])

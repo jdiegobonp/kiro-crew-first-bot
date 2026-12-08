@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -46,7 +46,7 @@ def append_row(trigger, model, credits, source, csv_path=CSV_PATH, runs_log=RUNS
     value = parse_credits(credits)
     if trigger not in TRIGGERS or source not in SOURCES or not model.strip():
         raise ValueError(f"trigger is {TRIGGERS}, source is {SOURCES}, model is required")
-    stamp = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     new_file = not csv_path.exists() or csv_path.stat().st_size == 0
     with csv_path.open("a", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")

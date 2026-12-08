@@ -91,6 +91,12 @@ def expected_seed_sha() -> str:
         return head.stdout.strip()
 
 
+def _zip_strict(left: list, right: list) -> list[tuple]:
+    if len(left) != len(right):
+        raise ValueError(f"length mismatch: {len(left)} != {len(right)}")
+    return list(zip(left, right))
+
+
 def check_boundary(repo: Path) -> int:
     if not (repo / ".git").exists():
         print(f"sample-repo not found at {repo.name}/ (run `make seed` first)", file=sys.stderr)
@@ -128,10 +134,10 @@ def check_boundary(repo: Path) -> int:
     if not bot_wts:
         print("no bot worktree listed")
     else:
-        for label, wt in zip(labels, bot_wts, strict=True):
+        for label, wt in _zip_strict(labels, bot_wts):
             print(format_worktree(label, wt))
 
-        for label, wt in zip(labels, bot_wts, strict=True):
+        for label, wt in _zip_strict(labels, bot_wts):
             print(f"$ git -C {label} status --porcelain")
             wt_status = git(wt.path, "status", "--porcelain")
             if wt_status.returncode != 0:
@@ -169,7 +175,7 @@ def check_boundary(repo: Path) -> int:
                     f"({seed_sha[:7]})"
                 )
 
-    for label, wt in zip(labels, bot_wts, strict=True):
+    for label, wt in _zip_strict(labels, bot_wts):
         if wt.branch is None and wt.head != seed_sha:
             failures.append(
                 f"{label} (detached HEAD {wt.head[:7]}) does not match the seed commit "
