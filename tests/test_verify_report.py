@@ -243,3 +243,35 @@ def test_check_captures_lists_the_verify_transcript_while_it_is_a_placeholder(tm
     assert transcript in {rel for _m, rel, _g in check_captures.missing(tmp_path)}
     (tmp_path / transcript).write_text("$ make verify-report\n6/6 issues reported\n")
     assert transcript not in {rel for _m, rel, _g in check_captures.missing(tmp_path)}
+
+
+def test_the_transcript_is_in_real_order_and_names_the_target_not_a_makefile_line():
+    import re
+
+    body = "\n".join(
+        region_lines(TRANSCRIPT.read_text(encoding="utf-8"), "verify-report-pass-fail")
+    )
+    assert not re.search(r"Makefile:\d+", TRANSCRIPT.read_text(encoding="utf-8"))
+    assert body.index("missing: HYG-004") < body.index("make: *** [verify-report] Error 1")
+    assert body.index("make: *** [verify-report] Error 1") < body.index("exit 2")
+
+
+def test_regenerating_the_transcript_with_the_script_reproduces_the_committed_file(
+    tmp_path, capsys
+):
+    import shutil
+
+    import capture_verify_report
+
+    root = tmp_path / "proj"
+    (root / "scripts").mkdir(parents=True)
+    (root / "docs/transcripts").mkdir(parents=True)
+    shutil.copy(ROOT / "Makefile", root / "Makefile")
+    for name in ["verify_report.py", "seed_issues.py"]:
+        shutil.copy(ROOT / "scripts" / name, root / "scripts" / name)
+    shutil.copy(BOT_RUN, root / "docs/transcripts/bot-read-run.txt")
+    seed_issues.main(["--root", str(root)])
+    capsys.readouterr()
+    out = tmp_path / "regenerated.txt"
+    assert capture_verify_report.main(["--root", str(root), "--out", str(out)]) == 0
+    assert out.read_text(encoding="utf-8") == TRANSCRIPT.read_text(encoding="utf-8")

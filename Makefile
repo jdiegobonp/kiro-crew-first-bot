@@ -3,7 +3,8 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 PORT ?= $(or $(KIROCREW_PORT),5476)
-ROOT := $(patsubst %/,%,$(dir $(abspath $(firstword $(MAKEFILE_LIST)))))
+# $(MAKEFILE_LIST) is just this file here, so $(strip ...) keeps a path with spaces whole.
+ROOT := $(shell cd "$$(dirname "$(strip $(MAKEFILE_LIST))")" && pwd)
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 # region snippet:make-setup-target
@@ -60,11 +61,12 @@ check-credits-log: ## credits-log.csv rows must match runs.log, every credits va
 # endregion snippet:credits-make-targets
 
 # region snippet:make-clean-target
+# One && chain on one line: a refusing guard stops everything after it, even under `make -i`.
 clean: ## Remove the schedule, reset sample-repo, delete the seeded files
-	@cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py
-	@cd "$(ROOT)" && $(PYTHON) scripts/remove_schedule.py
-	@cd "$(ROOT)" && { [ ! -d sample-repo/.git ] || { git -C sample-repo checkout -- . && git -C sample-repo clean -fd; }; }
-	@cd "$(ROOT)" && rm -rf sample-repo expected-issues.json
+	@cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py \
+	  && $(PYTHON) scripts/remove_schedule.py \
+	  && { [ ! -d sample-repo/.git ] || { git -C sample-repo checkout -- . && git -C sample-repo clean -fd; }; } \
+	  && rm -rf sample-repo expected-issues.json
 # endregion snippet:make-clean-target
 
 venv: ## Create .venv with the pinned dev tools
