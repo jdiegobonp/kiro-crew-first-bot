@@ -1,6 +1,6 @@
 import csv
 import re
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import pytest
 from test_snippet_contract import region_lines
 
 ROOT = Path(__file__).resolve().parent.parent
-T0 = datetime(2026, 12, 8, 12, 0, 0, tzinfo=UTC)
+T0 = datetime(2026, 12, 8, 12, 0, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture

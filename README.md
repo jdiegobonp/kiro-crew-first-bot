@@ -30,7 +30,8 @@ This repo is built in milestones, one pull request each:
 
 - macOS, Windows, or Linux laptop (Linux: the desktop app needs glibc 2.34+; the one-line
   installer used by `make setup` works on older systems and provisions its own CPython 3.12).
-- `git`, `make`, `curl`, `bash`, and Python 3.12+.
+- `git`, `make`, `curl`, `bash`, and Python 3.10+ (tested on 3.10 and 3.12; scripts are also
+  3.9-compatible, while the pinned dev tools require 3.10+).
 - A free Kiro account (Free tier: $0, 50 credits/month). Sign-in is interactive and is not
   scripted by this repo.
 - Roughly 2 GB of free disk for Crew, its venv, and the embedding model (estimate, unverified).
