@@ -9,6 +9,14 @@ capture on a signed-in Kiro Crew, so `make check-captures` keeps listing it.
 | `docs/schedule-row.png` | Bot Profile card, Schedules tab: the daily schedule with **America/Bogota** visible | NEEDS HUMAN CAPTURE |
 | `docs/run-usage-footer.png` (879x458) | The run row after **Run now**, with the usage footer: elapsed time, credits, model | done |
 
+**12:29 run report evidence (text summary; screenshot not committed because it displays the real
+job id):** the `Dec 8, 2026, 12:29 PM` `Cron: kiro-crew-first-bot-daily` (`Kind: Cron Job
+(<job_id>)`) report shows the bot saying `"The skill is not in the installed set. Let me look for
+it directly in the project workspace and in the bot's directory. Now I have the skill. Let me run
+each of the six checks fresh. All six checks done."` followed by all six findings (`HYG-001`
+through `HYG-006`, `6 findings`). That is consistent with the explicit prompt (the skill was not
+installed until 12:33).
+
 Checklist and exact commands:
 
 ```bash

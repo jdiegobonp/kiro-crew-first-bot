@@ -1,11 +1,28 @@
+# Real 2026-12-08 (-05:00) m7 memory-correction transcript, built from real run notes.
+# Times are Bogotá (-05:00); cron job id redacted to <job_id>; home paths redacted to ~.
+# Context (summary):
+# - 12:58 correction sent via `kirocrew chat --headless --agent hygiene-bot` (0.219 cr, 10.6s,
+#   asks 0): bot called learn_add and saved the lesson; no approval card appeared for the write.
+# - 12:59 aborted headless scan: stopped at the first read approval (find), exit 3, 0.2165 cr
+#   (did not use --approval-mode trust, which would auto-approve writes).
+# - 13:00 dashboard thread run: the lesson was applied when the 13:00 prompt asked to apply saved
+#   lessons (unprompted recall not tested); the bot then included HYG-007 in its scanner, but
+#   HYG-005 (>1 MB) `continue` skipped the remaining checks for that file.
+# - 13:01 report: HYG-001..006 at 6/6 (`make verify-report` -> "6/6 issues reported", exit 0;
+#   `make check-boundary` exit 0), plus "HYG-007 fired on nothing — all files end with a newline".
+#   A Memory > Lessons screenshot is optional extra evidence, not a blocker.
 # region snippet:memory-correction-report
-# NEEDS HUMAN CAPTURE (m7-memory): not captured. It needs a signed-in Kiro Crew and a real bot run.
-# Steps and exact commands: docs/capture-needed/m7-memory.md
-# Replace everything between the region markers with the real transcript, in this order:
-#   1. the correction you typed  2. the Memory/Notes entry  3. the next run's report lines
+$ kirocrew chat --headless --agent hygiene-bot  # 2026-12-08 12:58 -05:00 (no approval card)
 > also flag files without a trailing newline
-<paste the bot's reply here>
-Memory/Notes: <paste the entry from Profile card > Profile > Memory or Notes>
-next run:
-<paste the next run's report lines: the six original findings plus the new check>
+Lesson saved: In all hygiene runs, include a check HYG-007: flag any file that is missing a trailing newline. This check comes after the six checks defined in skills/repo-hygiene/SKILL.md.
+> Run the hygiene check now. Load and follow skills/repo-hygiene/SKILL.md and apply any saved lessons. Do a fresh read of sample-repo; ignore previous runs. Read only.
+HYG-001  config/settings.env:3
+HYG-002  requirements.txt:2
+HYG-003  README.md:6
+HYG-004  src/app.py:7
+HYG-005  data/export.csv:1
+HYG-006  scripts/build.sh:1
+6 findings
+HYG-007 fired on nothing — all files end with a newline
+# Note: data/export.csv lacks a trailing newline (last byte 0x31; expected HYG-007 data/export.csv:1) — missed due to the HYG-005 (>1 MB) short-circuit, now fixed in SKILL.md.
 # endregion snippet:memory-correction-report

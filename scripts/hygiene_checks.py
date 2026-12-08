@@ -32,7 +32,6 @@ def find_issues(repo: Path) -> list[tuple[str, str, int]]:
         raw = path.read_bytes()
         if len(raw) > MAX_BYTES:
             found.append(("HYG-005", rel, 1))
-            continue
         if b"\r\n" in raw:
             found.append(("HYG-006", rel, 1))
         lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -73,11 +72,15 @@ def main(argv: list[str] | None = None) -> int:
     args = [a for a in args if a != "--trailing-newline"]
     repo = Path(args[0] if args else "sample-repo")
     if not repo.is_dir():
-        print(f"not a directory: {repo}", file=sys.stderr)
+        print(f"check error: not a directory: {repo}", file=sys.stderr)
         return 2
-    findings = find_issues(repo)
-    if trailing:
-        findings += find_missing_trailing_newline(repo)
+    try:
+        findings = find_issues(repo)
+        if trailing:
+            findings += find_missing_trailing_newline(repo)
+    except OSError as exc:
+        print(f"check error: {exc}", file=sys.stderr)
+        return 2
     for issue_id, rel, line in findings:
         print(f"{issue_id}  {rel}:{line}")
     return 0

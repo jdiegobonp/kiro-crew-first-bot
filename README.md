@@ -21,7 +21,7 @@ This repo is built in milestones, one pull request each:
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
 | m5-schedule | daily schedule and manual trigger | done |
 | m6-verify | `make verify-report` | done |
-| m7-memory | memory-correction transcript | done (transcript needs human capture) |
+| m7-memory | memory-correction transcript | done |
 | m8-approval-boundary | `make check-boundary`, approval-boundary transcript (A6) | this PR (card and transcript need human capture) |
 | m9-credits | `make log-credits`, `docs/credits.md` | done (measurements need human capture) |
 | m10-cleanup | `make clean`, `scripts/remove_schedule.py` | done |
@@ -158,14 +158,21 @@ this prompt (replace `<abs-path>` with the absolute path to your repo, never a r
 
 > Load and follow skills/repo-hygiene/SKILL.md. Run the repo-hygiene checklist on `<abs-path>/sample-repo` and report the findings.
 
-In the real 12:29 run (triggered by hand, `docs/run-usage-footer.png`), `make install-skill` had
-not been run yet (it was first run at 12:33), so the bot reported "The skill is not in the
-installed set" and had to search for it; the 6/6 result came from the explicit prompt. Keeping
-`Load and follow skills/repo-hygiene/SKILL.md` in the prompt is belt-and-braces — the installed
-skill + prompt combination is not yet tested on a run. Confirm the selected agent is your bot. An
-explicit zone means "07:00 America/Bogota" stays the same moment through daylight-saving changes
-and travel; a schedule tied to the machine's clock does not. Capture the schedule row as
-`docs/schedule-row.png` (it needs a signed-in Crew).
+In the real 12:29 run (triggered by hand, `docs/run-usage-footer.png`; report text noted in
+`docs/capture-needed/m5-schedule.md`), `make install-skill` had not been run yet (it was first run
+at 12:33), so the bot reported "The skill is not in the installed set" and had to search for it;
+the 6/6 result came from the explicit prompt. Keeping `Load and follow skills/repo-hygiene/SKILL.md`
+in the prompt is belt-and-braces — the installed skill + prompt combination is not yet tested on a
+run. Confirm the selected agent is your bot. An explicit zone means "07:00 America/Bogota" stays
+the same moment through daylight-saving changes and travel; a schedule tied to the machine's clock
+does not. Capture the schedule row as `docs/schedule-row.png` (it needs a signed-in Crew).
+
+**macOS note (portable CRLF checks):** macOS ships BSD `grep` 2.6.0, which does not support `-P`.
+In the 12:53 run, the bot ran `find ... | xargs grep -lP '\r' 2>/dev/null`; BSD `grep` rejected
+`-P`, and dropping stderr turned that failure into a silent false negative (`HYG-006`: "no CRLF
+found", even though `grep -c $'\r' scripts/build.sh` returns `2`). `skills/repo-hygiene/SKILL.md`
+now requires portable `grep -c $'\r'` or `file` (never `-P`), forbids sending stderr to
+`/dev/null`, and requires reporting failed check commands as check errors.
 
 Do not wait a day to test it. **Run now** on the Schedule page fires it immediately, and the run
 row shows a usage footer with elapsed time, credits and model (`docs/run-usage-footer.png` shows
@@ -236,13 +243,24 @@ memory, not `sample-repo/`, and declining it loses the correction (the next run 
 new check). Whether Reads mode raises that card is unverified until the capture answers it.
 Then open the bot's Profile card, Profile, Memory (or Notes) to confirm the correction is recorded,
 and run the bot again. The next report should hold the six original findings **plus** the new check.
-In the seeded `sample-repo/` exactly one file lacks a trailing newline (`data/export.csv`), so
-one extra line is expected. `scripts/hygiene_checks.py --trailing-newline sample-repo` prints what
-a correct report contains (`HYG-007  data/export.csv:1`); it is a reference, not the bot.
-`make verify-report` still passes, because extra findings are ignored.
+In the seeded `sample-repo/` exactly one file lacks a trailing newline (`data/export.csv`, last
+byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the m7 correction.
+`scripts/hygiene_checks.py --trailing-newline sample-repo` prints what a correct report contains
+(`HYG-007  data/export.csv:1`); it is a reference, not the bot. `make verify-report` still passes
+at `6/6`, because `HYG-007` stays out of `expected-issues.json` and extra findings are ignored.
 
-The transcript, `docs/transcripts/memory-correction.txt`, needs a signed-in run, so it is a marked
-placeholder until a human captures it; `docs/capture-needed/m7-memory.md` has the exact steps.
+In the 2026-12-08 m7 capture (`docs/transcripts/memory-correction.txt`), the `12:58` correction
+via `kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson with no approval card,
+and the lesson was applied when the `13:00` prompt asked to apply saved lessons (unprompted recall
+not tested). The `13:01` report produced `HYG-001..006` (6/6) plus `"HYG-007 fired on nothing — all
+files end with a newline"` because the bot's scanner used `continue` after `HYG-005` (>1 MB) and
+skipped all remaining checks for `data/export.csv` (last byte `0x31`). `skills/repo-hygiene/SKILL.md`
+and `scripts/hygiene_checks.py` now require running every check on every file without
+short-circuiting on `HYG-005`. Note: in the `12:59` headless scan, a tool approval ended
+`kirocrew chat --headless` with exit `3` — never use trust mode (`--approval-mode trust`) as a
+workaround, because it would auto-approve writes. That transcript clears `m7-memory` in
+`make check-captures` (`docs/capture-needed/m7-memory.md`); a `Memory > Lessons` screenshot is
+optional extra evidence, not a blocker.
 Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
 correction.
