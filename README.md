@@ -138,8 +138,8 @@ Two screenshots prove the settings, both captured from a real signed-in bot:
 `docs/permissions-reads.png` (Settings, Permissions: Reads) and `docs/heartbeat-disabled.png`
 (Schedules tab, Heartbeat off). The Schedules tab also shows a "Watching its tasks" row (Running,
 wakes when a task reports back or every 5 min). It is a built-in watcher for the bot's own open
-tasks, separate from Heartbeat and from your schedules, so Heartbeat being off is the setting that
-matters.
+tasks, separate from Heartbeat and from your schedules. Whether its checks spend credits is
+unverified (see the idle-hour measurement in `docs/credits.md`).
 
 `make check-captures` also gates the release on a signed-in run that shows the bot reading
 `sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
@@ -149,7 +149,7 @@ but only a real run proves the bot reaches the repo.
 ## Schedule it daily, and run it now
 
 In the dashboard open the bot's Profile card, Schedules, New schedule. Give it a name
-(`daily-repo-hygiene`), the prompt ("Run the repo-hygiene checklist on sample-repo and report the
+(`kiro-crew-first-bot-daily`), the prompt ("Run the repo-hygiene checklist on sample-repo and report the
 findings"), a time of **07:00**, and set the timezone explicitly: **America/Bogota**. Confirm the
 selected agent is your bot. An explicit zone means "07:00 America/Bogota" stays the same moment
 through daylight-saving changes and travel; a schedule tied to the machine's clock does not.
@@ -169,8 +169,9 @@ kirocrew cron trigger <job_id>     # fire it now
 ```
 
 `kirocrew cron history <job_id>` lists past runs. Nothing in this repo uses `--approval-mode auto`
-(a test enforces it), and the Heartbeat stays off, so the daily schedule and Run now are the only
-wake-ups.
+(a test enforces it), and the Heartbeat stays off. The daily schedule and Run now are the wake-ups
+you control; the bot's built-in "Watching its tasks" watcher also wakes it when a task reports back
+or every 5 minutes, and whether those idle wakes cost credits is unverified.
 
 ## Check its work: `make verify-report`
 
@@ -243,7 +244,7 @@ model. Bot runs do. No source says what one bot run costs or whether 50 credits 
 so this repo measures it and does not guess:
 
 ```bash
-make log-credits CREDITS=0.4 MODEL=auto TRIGGER=manual         # one row per run; TRIGGER=scheduled too
+make log-credits CREDITS=<number> MODEL=<model> TRIGGER=manual  # one row per run; TRIGGER=scheduled too
 make check-credits-log                                         # rows match runs.log, every value set
 python3 scripts/log_credits.py --summary                       # average and runs per 50-credit month
 ```
@@ -264,27 +265,40 @@ make clean      # remove the schedule, reset sample-repo, delete the seeded file
 kirocrew stop   # stop the gateway
 ```
 
-`make clean` does three things, in this order:
+`make clean` runs from any directory (it anchors every path to the Makefile's own directory) and
+does four things, in this order:
 
-1. **Schedule.** `scripts/remove_schedule.py` reads `kirocrew cron list` and runs
-   `kirocrew cron remove <id>` for each job named `daily-repo-hygiene` (the bot's schedule) or
-   `hygiene-checks` (the zero-token job from `docs/credits.md`). Other jobs are left alone. If it
-   cannot (no `kirocrew` on PATH, gateway not running, or no matching job) it prints the manual
-   step and carries on: open the dashboard, Bots, your bot, Profile card, Schedules, and delete
-   `daily-repo-hygiene`. A schedule left behind keeps spending credits, so check it by hand if the
-   output says "manual step". If `cron remove` itself fails, the command exits 1 so you notice.
-2. **Reset.** `git -C sample-repo checkout -- .` and `git -C sample-repo clean -fd` undo anything
+1. **Guard.** `scripts/clean_guard.py` checks before anything is touched, because the last step
+   deletes `sample-repo/` for good. It refuses (exit 1, nothing changed) unless `sample-repo/` is
+   absent or is the repo `make seed` made: a real directory with its own `.git/` (a symlink, a plain
+   folder or your own cloned repo is refused), whose `HEAD` history is exactly one commit, by
+   `seed@example.invalid`, with the message `seed: sample repo with six planted hygiene issues`.
+   It also refuses when `git -C sample-repo worktree list` shows any worktree besides
+   `sample-repo` itself, because deleting the repo would destroy that worktree and its branch. This
+   covers git worktrees only: whether Crew creates a bot's own working tree as one is unverified.
+   If it refuses, move or delete the folder yourself, or remove the extra worktrees first.
+2. **Schedule.** `scripts/remove_schedule.py` reads `kirocrew cron list`, prints what it will
+   remove, and runs `kirocrew cron remove <id>` for each job whose name is exactly
+   `kiro-crew-first-bot-daily` (the name this README gives the bot's schedule) or
+   `kiro-crew-first-bot-hygiene-checks` (the zero-token job in `docs/credits.md`). Other jobs are
+   left alone. It then **always prints the manual step**, even after a successful remove: open the
+   dashboard, Bots, your bot, Profile card, Schedules, and delete `kiro-crew-first-bot-daily`.
+   Whether a schedule created in the dashboard appears in `kirocrew cron list` is unverified; if
+   `make clean` does not say `removed schedule kiro-crew-first-bot-daily`, delete it in the
+   dashboard, because a schedule left behind keeps spending credits. If `cron remove` itself
+   fails, the command exits 1 so you notice.
+3. **Reset.** `git -C sample-repo checkout -- .` and `git -C sample-repo clean -fd` undo anything
    edited or added in the sample repo's own working tree. The seeded issues are committed in that
-   repo, so this alone does not remove them; step 3 does. A reset error stops the clean before
-   anything is deleted.
-3. **Delete.** `rm -rf sample-repo expected-issues.json`. Run `make seed` for a fresh copy. A
-   symlinked `sample-repo` is refused.
+   repo, so this alone does not remove them; step 4 does.
+4. **Delete.** `rm -rf sample-repo expected-issues.json`. Run `make seed` for a fresh copy.
 
 `make clean` does not delete the bot, its memory, or your reports: `reports/latest.md`,
 `credits-log.csv`, `runs.log` and `docs/` stay. Deleting the bot is a dashboard action and, per the
 Kiro docs, keeps its workspace, memory and transcripts, so review or remove those there. A bot in a
-Git repository also works in its own working tree and branch; `make clean` resets `sample-repo`, not
-those, so remove them with the bot (the approval-boundary milestone looks at this and is on hold).
+Git repository also gets its own working tree and branch per the docs; `make clean` neither resets
+nor deletes that tree unless it is a registered worktree of `sample-repo`, in which case the guard
+refuses (the approval-boundary milestone looks at this and is on hold). In the m6 capture the bot
+read your own `sample-repo/` checkout, not a separate tree.
 
 Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). If you use the
 desktop app, quit the app instead: `kirocrew stop` refuses while the app supervises the gateway,

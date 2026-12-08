@@ -6,6 +6,7 @@ build environment, and nothing here is made up:
 | What | Where | Tracked by |
 | --- | --- | --- |
 | At least 3 logged runs (1+ scheduled, 1+ manual), each with a credits value | `credits-log.csv` and `runs.log` | `make check-captures` |
+| Credits used over an idle hour with no runs | `docs/credits.md`, "Measured numbers" | `make check-captures` (marker) |
 | The measured numbers and the recommended fallback | `docs/credits.md`, section "Measured numbers" | `make check-captures` (marker) |
 
 Checklist and exact commands:
@@ -19,6 +20,8 @@ make seed
 make log-credits CREDITS=<number> MODEL=<model> TRIGGER=manual SOURCE=usage-footer
 make log-credits CREDITS=<number> MODEL=<model> TRIGGER=scheduled SOURCE=usage-footer
 make log-credits CREDITS=<number> MODEL=<model> TRIGGER=manual SOURCE=goals-tab
+# Idle check: leave the bot idle (no runs, no schedule firing) for an hour. Note Settings > Overview >
+# Usage before and after, and record both in the idle-hour row of docs/credits.md.
 make check-credits-log                    # exits 0: rows match runs.log
 python3 scripts/log_credits.py --summary  # average per run and runs per 50-credit month
 kirocrew usage                            # cross-check the totals
