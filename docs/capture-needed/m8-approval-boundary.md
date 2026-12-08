@@ -64,9 +64,8 @@ Record what you observe during the signed-in capture for each item:
   `sample-repo`'s `main` branch (`HEAD`), so any linked worktree cut from `sample-repo`'s default
   branch or `HEAD` sees all six issues (verified offline by `tests/test_approval_boundary.py`).
   Confirm on the signed-in run if a bot worktree is created.
-- **V7 (`make clean` and bot worktrees):** `make clean` never removes bot worktrees; `clean_guard.py`
-  refuses (exit 1, nothing changed) whenever `git -C sample-repo worktree list` shows an extra
-  worktree. Bot worktrees (including any with uncommitted changes, which Crew also leaves behind on
-  bot deletion per the manage-bots docs) are left for the user or Crew to remove.
+- **V7 (bot worktrees after deleting the bot):** `make clean` resets only the main checkout. Per
+  the manage-bots docs, a bot worktree with uncommitted changes survives deleting the bot. Verify
+  whether that happens if V4 ever finds a leftover change; m10 gets a note only if V4 finds one.
 
 Do not include account names, emails, home paths, or tokens in either capture.

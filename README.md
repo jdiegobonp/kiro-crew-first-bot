@@ -262,10 +262,9 @@ also lists the optional `kirocrew security events` audit step).
 - **V6:** `make seed` commits all six planted issues into `sample-repo`'s `HEAD`, so any worktree
   cut from `sample-repo` sees all six issues (tested offline; confirm in the signed-in run if a
   worktree is created).
-- **V7:** `make clean` never deletes bot worktrees — `scripts/clean_guard.py` refuses when
-  `git -C sample-repo worktree list` shows an extra worktree, leaving any bot worktree (including
-  one with uncommitted changes, which Crew also leaves behind on bot deletion) for the user or Crew
-  to remove.
+- **V7 (bot worktrees after deleting the bot):** `make clean` resets only the main checkout. Per
+  the manage-bots docs, a bot worktree with uncommitted changes survives deleting the bot. Verify
+  whether that happens if V4 ever finds a leftover change; m10 gets a note only if V4 finds one.
 
 ## Test
 
@@ -340,10 +339,10 @@ even under `make -i`. It does four things, in this order:
 `make clean` does not delete the bot, its memory, or your reports: `reports/latest.md`,
 `credits-log.csv`, `runs.log` and `docs/` stay. Deleting the bot is a dashboard action and, per the
 Kiro docs, keeps its workspace, memory and transcripts, so review or remove those there. A bot in a
-Git repository also gets its own working tree and branch per the docs; `make clean` never deletes
-bot worktrees — if one is registered as a worktree of `sample-repo`, `clean_guard.py` refuses
-(exit 1, nothing changed), leaving bot worktrees for you or Crew to remove (V7). In the m6 capture
-the bot read your own `sample-repo/` checkout, not a separate tree.
+Git repository also gets its own working tree and branch per the docs; `make clean` neither resets
+nor deletes that tree unless it is a registered worktree of `sample-repo`, in which case the guard
+refuses (the approval-boundary milestone looks at this and is on hold). In the m6 capture the bot
+read your own `sample-repo/` checkout, not a separate tree.
 
 Stop the gateway with `kirocrew stop` (or Ctrl-C if you ran it in the foreground). If you use the
 desktop app, quit the app instead: `kirocrew stop` refuses while the app supervises the gateway,

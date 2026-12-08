@@ -339,25 +339,6 @@ def test_make_clean_refuses_when_sample_repo_has_another_git_worktree(tmp_path, 
     assert not repo.exists()
 
 
-def test_v7_make_clean_never_deletes_a_linked_crew_bot_worktree_even_under_make_i(tmp_path, capsys):
-    """V7: make clean must never remove a linked bot worktree or its uncommitted changes."""
-    work = project_copy(tmp_path)
-    capsys.readouterr()
-    repo = work / "sample-repo"
-    bot_tree = tmp_path / "crew-hygiene-bot-wt"
-    git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(bot_tree))
-    (bot_tree / "scripts/build.sh").write_text("uncommitted edit in bot worktree\n")
-    (bot_tree / "untracked.tmp").write_text("leftover\n")
-    before_bot = digest(bot_tree)
-    before_main = digest(repo)
-    for flags in ([], ["-i"]):
-        done = run_make(work, plain_path(), tmp_path / "home", None, *flags)
-        assert "other git worktrees" in done.stderr, flags
-        assert bot_tree.exists() and digest(bot_tree) == before_bot, flags
-        assert repo.exists() and digest(repo) == before_main, flags
-        assert (work / "expected-issues.json").exists(), flags
-
-
 def test_make_i_cannot_skip_the_guard(tmp_path, capsys):
     work = project_copy(tmp_path)
     capsys.readouterr()
