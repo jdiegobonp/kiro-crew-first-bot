@@ -37,8 +37,10 @@ def test_makefile_prefers_venv_python_then_python3():
     assert "PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)" in makefile
 
 
-def test_check_python_guard_passes_and_rejects_too_old_interpreter():
+def test_check_python_guard_passes_and_rejects_too_old_or_missing_interpreter():
     make = shutil.which("make")
+    fix = "uv venv --python 3.12 && uv pip install -r requirements-dev.txt"
+
     ok = subprocess.run(
         [make, "--no-print-directory", "check-python"], cwd=ROOT, capture_output=True, text=True
     )
@@ -53,7 +55,19 @@ def test_check_python_guard_passes_and_rejects_too_old_interpreter():
     )
     assert fail.returncode != 0
     assert "need >= 99.0" in fail.stderr
-    assert "uv venv" in fail.stderr and "make setup" in fail.stderr
+    assert fix in fail.stderr
+    assert "make setup" not in fail.stderr
+    assert "/" in fail.stderr  # includes resolved sys.executable path
+
+    missing = subprocess.run(
+        [make, "--no-print-directory", "check-python", "PYTHON=does-not-exist"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert missing.returncode != 0
+    assert "does-not-exist not found" in missing.stderr
+    assert fix in missing.stderr
 
 
 def test_all_scripts_and_tests_parse_under_python_3_9_without_3_10_only_apis():

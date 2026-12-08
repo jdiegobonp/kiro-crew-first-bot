@@ -66,7 +66,7 @@ check-boundary: check-python ## Check main checkout and any bot worktrees are cl
 
 # region snippet:make-clean-target
 # One && chain on one line: a refusing guard stops everything after it, even under `make -i`.
-clean: check-python ## Remove the schedule, reset sample-repo, delete the seeded files
+clean: ## Remove the schedule, reset sample-repo, delete the seeded files
 	@{ [ -n "$(ROOT)" ] && [ -f "$(ROOT)/Makefile" ] && [ -f "$(ROOT)/scripts/clean_guard.py" ] \
 	  || { echo "make clean: cannot locate this Makefile's folder (ROOT='$(ROOT)')" >&2; exit 1; }; } \
 	  && cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py \
@@ -75,15 +75,23 @@ clean: check-python ## Remove the schedule, reset sample-repo, delete the seeded
 	  && rm -rf sample-repo expected-issues.json
 # endregion snippet:make-clean-target
 
-PYTHON_MIN ?= 3.10
+PYTHON_MIN ?= 3.12
+VENV_PYTHON ?= python3
 
 check-python: ## Verify $(PYTHON) is at least Python $(PYTHON_MIN)
+	@command -v "$(PYTHON)" >/dev/null 2>&1 \
+	  || { echo "error: $(PYTHON) not found; need Python >= $(PYTHON_MIN). Fix: uv venv --python 3.12 && uv pip install -r requirements-dev.txt" >&2; exit 1; }
 	@$(PYTHON) -c 'import sys; req = tuple(map(int, "$(PYTHON_MIN)".split("."))); v = sys.version_info[:2]; \
-	  sys.exit(0 if v >= req else "error: %s is Python %d.%d, need >= $(PYTHON_MIN). Fix: create a venv with `uv venv --python 3.12` or run `make setup`." % ("$(PYTHON)", v[0], v[1]))'
+	  sys.exit(0 if v >= req else "error: %s (%s) is Python %d.%d, need >= $(PYTHON_MIN). Fix: uv venv --python 3.12 && uv pip install -r requirements-dev.txt" % (sys.executable, "$(PYTHON)", v[0], v[1]))'
 
-venv: check-python ## Create .venv with the pinned dev tools
-	python3 -m venv .venv
-	.venv/bin/pip install -r requirements-dev.txt
+venv: ## Create .venv with the pinned dev tools
+	@if command -v uv >/dev/null 2>&1; then \
+	  uv venv --python 3.12 && uv pip install -r requirements-dev.txt; \
+	else \
+	  $(MAKE) --no-print-directory check-python PYTHON="$(VENV_PYTHON)" \
+	    && "$(VENV_PYTHON)" -m venv .venv \
+	    && .venv/bin/pip install -r requirements-dev.txt; \
+	fi
 
 lint: check-python ## Ruff lint and format check
 	$(PYTHON) -m ruff check .
