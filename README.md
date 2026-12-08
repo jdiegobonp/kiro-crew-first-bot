@@ -232,7 +232,7 @@ one with an ID removed) and is a marked placeholder until a human captures them.
 reference answer. Saving that as a report makes `make verify-report` pass with no bot involved, so
 it shows only that the grader works. The tests do this on every run.
 
-## Memory: a correction that carries into the next run
+## Memory: saving a lesson and applying it when asked
 
 In the bot's thread, give it a correction:
 
@@ -240,9 +240,13 @@ In the bot's thread, give it a correction:
 
 If an approval card appears for the bot's memory or notes, **approve it**: it changes the bot's own
 memory, not `sample-repo/`, and declining it loses the correction (the next run would not show the
-new check). Whether Reads mode raises that card is unverified until the capture answers it.
+new check). In the 2026-12-08 capture, the correction was sent with
+`kirocrew chat --headless --agent hygiene-bot` and the lesson write raised no approval card;
+whether an in-thread correction under Reads raises one is still untested. The lesson was applied
+when the `13:00` prompt asked to apply saved lessons (unprompted recall not tested).
 Then open the bot's Profile card, Profile, Memory (or Notes) to confirm the correction is recorded,
-and run the bot again. The next report should hold the six original findings **plus** the new check.
+and run the bot again with a prompt that asks it to apply saved lessons. The next report should
+hold the six original findings **plus** the new check.
 In the seeded `sample-repo/` exactly one file lacks a trailing newline (`data/export.csv`, last
 byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the m7 correction.
 `scripts/hygiene_checks.py --trailing-newline sample-repo` prints what a correct report contains
@@ -257,10 +261,15 @@ files end with a newline"` because the bot's scanner used `continue` after `HYG-
 skipped all remaining checks for `data/export.csv` (last byte `0x31`). `skills/repo-hygiene/SKILL.md`
 and `scripts/hygiene_checks.py` now require running every check on every file without
 short-circuiting on `HYG-005`. Note: in the `12:59` headless scan, a tool approval ended
-`kirocrew chat --headless` with exit `3` — never use trust mode (`--approval-mode trust`) as a
-workaround, because it would auto-approve writes. That transcript clears `m7-memory` in
-`make check-captures` (`docs/capture-needed/m7-memory.md`); a `Memory > Lessons` screenshot is
-optional extra evidence, not a blocker.
+`kirocrew chat --headless` with exit `3` (`asked`: the run stopped on any request for a person —
+approvals or questions — here a tool approval at the first `find`; `EXIT_ASKED = 3` in
+[KiroCrew `cli_chat_headless.py` (`v0.14.3`)](https://github.com/kirodotdev/KiroCrew/blob/1001019f64cf47fe08b8f0e26d20223196ecabe6/src/kiro_crew/cli_chat_headless.py#L41-L65),
+where `EXIT_NO_GATEWAY = 8`; note that the public
+[kiro.dev CLI Reference](https://kiro.dev/docs/crew/interfaces/cli-reference/#exit-codes) lists
+exit `3` as `"Gateway not running (for CLI commands that need it)"`) — never use trust mode
+(`--approval-mode trust`) as a workaround, because it would auto-approve writes. That transcript
+clears `m7-memory` in `make check-captures` (`docs/capture-needed/m7-memory.md`); a
+`Memory > Lessons` screenshot is optional extra evidence, not a blocker.
 Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
 correction.
