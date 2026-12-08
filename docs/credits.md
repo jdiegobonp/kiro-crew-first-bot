@@ -17,9 +17,17 @@ of `python3 scripts/log_credits.py --summary` and the fields below, and remove t
 | Runs logged (scheduled / manual) | `<n> (<s> / <m>)` |
 | Model | `<model shown in the usage footer>` |
 | Average credits per run | `<from --summary>` |
+| Credits used over an idle hour, no runs (Settings > Overview > Usage before and after) | `<before / after>` |
 | Runs per 50-credit month | `<from --summary>` |
 | Recommended fallback | `<model pin, weekly, manual only, or zero-token job>` |
 | If runs failed or credits ran out | `<say so here instead of the numbers>` |
+
+## Idle wake-ups
+
+The bot's Schedules tab shows a "Watching its tasks" row (Running, wakes when a task reports back
+or every 5 min) next to Heartbeat. Whether those idle checks spend credits is unverified. The
+idle-hour row in the table above is how to find out; if it is not zero, per-run rows in
+`credits-log.csv` understate the monthly cost.
 
 ## Where to read the credits
 
@@ -60,9 +68,9 @@ job's output, read with `cron history`:
 
 ```bash
 # region snippet:zero-token-cron-job
-kirocrew cron add hygiene-checks "" \
+kirocrew cron add kiro-crew-first-bot-hygiene-checks "" \
   --cron "0 7 * * *" --timezone America/Bogota \
-  --command "cd $PWD && python3 scripts/hygiene_checks.py sample-repo" --timeout 120
+  --command "cd \"$PWD\" && python3 scripts/hygiene_checks.py sample-repo" --timeout 120
 kirocrew cron list                  # find the job id (remove it later: kirocrew cron remove <id>)
 kirocrew cron trigger <job_id>      # fire it now
 kirocrew cron history <job_id>      # the output is the report: no model call, no credits
@@ -70,7 +78,40 @@ kirocrew cron history <job_id>      # the output is the report: no model call, n
 # endregion snippet:zero-token-cron-job
 ```
 
-Verified on Crew 0.14.3 (Linux): the job was added, fired with `cron trigger`, and `cron history`
-showed `success` with the six finding lines as its output. Not verified: a run fired by the 07:00
-schedule itself, and combining `--agent` with `--command` (the CLI refuses it).
+Real output of that flow, run on Crew 0.14.3 (Linux, signed out, local gateway) with the command
+as written above, trimmed (`...` marks removed JSON fields). The job was added, fired with
+`cron trigger`, and `cron history` showed `success` with the six finding lines as its output. Not
+verified: a run fired by the 07:00 schedule itself, a repo path that contains a space (the quotes
+are there for it), and combining `--agent` with `--command` (the CLI refuses it).
+
+```text
+$ kirocrew cron add kiro-crew-first-bot-hygiene-checks "" --cron "0 7 * * *" --timezone America/Bogota --command "cd \"$PWD\" && python3 scripts/hygiene_checks.py sample-repo" --timeout 120
+Added job: db5586e2 (kiro-crew-first-bot-hygiene-checks) [At 7:00 AM -05]
+$ kirocrew cron list
+  ✅ db5586e2  kiro-crew-first-bot-hygiene-checks  (At 7:00 AM -05)  [folder: (none)]
+      owner: none (manage from CLI or the dashboard Schedule page)
+$ kirocrew cron trigger db5586e2
+Triggered job: kiro-crew-first-bot-hygiene-checks (db5586e2)
+$ kirocrew cron history db5586e2 --json
+{
+  "runs": [
+    {
+      ...
+      "trigger": "manual",
+      ...
+      "duration_ms": 221,
+      "status": "success",
+      "summary": "HYG-001  config/settings.env:3\nHYG-002  requirements.txt:2\nHYG-003  README.md:6\nHYG-004  src/app.py:7\nHYG-005  data/export.csv:1\nHYG-006  scripts/build.sh:1\n",
+      "error": "",
+      ...
+    }
+  ],
+  ...
+}
+$ kirocrew cron remove db5586e2
+Removed job: db5586e2
+$ kirocrew cron list
+No cron jobs.
+```
+
 That job output is not the bot's report, so do not save it as `reports/latest.md`.

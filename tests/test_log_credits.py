@@ -167,3 +167,49 @@ def test_in_this_repo_the_credits_captures_are_listed_until_real_data_exists():
         assert "docs/credits.md" in todo
     else:
         assert log_credits.release_problems(ROOT / "credits-log.csv", ROOT / "runs.log") == []
+
+
+def flat(rel):
+    return " ".join((ROOT / rel).read_text(encoding="utf-8").split())
+
+
+def test_the_watcher_is_not_called_free_and_nothing_says_the_schedule_is_the_only_wake_up():
+    readme, bot = flat("README.md"), flat("bot/BOT.md")
+    assert (
+        "Watching its tasks" in readme
+        and "Whether its checks spend credits is unverified" in readme
+    )
+    assert "matters" not in readme.split("Watching its tasks", 1)[1][:400]
+    assert "idle wakes cost credits is unverified" in readme
+    for text in (readme, bot):
+        assert "only wake-up" not in text and "are the only wake-ups" not in text
+    assert "Watching its tasks" in bot and "unverified" in bot
+
+
+def test_the_capture_guide_and_credits_doc_ask_for_an_idle_hour_measurement():
+    guide, doc = flat("docs/capture-needed/m9-credits.md"), flat("docs/credits.md")
+    assert "idle" in guide and "Settings > Overview > Usage" in guide
+    assert "idle hour" in doc.lower() and "unverified" in doc
+
+
+def test_no_concrete_credit_number_in_the_log_credits_examples():
+    assert "CREDITS=0." not in (ROOT / "README.md").read_text()
+    assert "CREDITS=0." not in (ROOT / "Makefile").read_text()
+    assert "CREDITS=<number>" in (ROOT / "Makefile").read_text()
+
+
+def test_zero_token_job_quotes_the_working_directory_and_has_real_output_attached():
+    text = (ROOT / "docs/credits.md").read_text(encoding="utf-8")
+    code = "\n".join(region_lines(text, "zero-token-cron-job"))
+    assert '--command "cd \\"$PWD\\" && python3 scripts/hygiene_checks.py sample-repo"' in code
+    assert "Verified on" not in text
+    tail = text.split("Real output of that flow", 1)[1]
+    for needle in [
+        "Added job:",
+        "Triggered job:",
+        '"status": "success"',
+        "HYG-006  scripts/build.sh:1",
+        "Removed job:",
+    ]:
+        assert needle in tail
+    assert "NEEDS HUMAN CAPTURE" not in tail.split("```text", 1)[1].split("```", 1)[0]

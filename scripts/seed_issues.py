@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SEED_EMAIL = "seed@example.invalid"
+SEED_MESSAGE = "seed: sample repo with six planted hygiene issues"
 
 # region snippet:seed-issue-catalog
 # (issue_id, what is wrong, file planted in sample-repo/, text that marks the line)
@@ -60,7 +62,7 @@ def git(repo: Path, *args: str) -> None:
     exe = shutil.which("git")
     if exe is None:
         sys.exit("git is required")
-    identity = ["-c", "user.name=seed", "-c", "user.email=seed@example.invalid"]
+    identity = ["-c", "user.name=seed", "-c", f"user.email={SEED_EMAIL}"]
     config = ["-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"]
     env = {"GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}
     subprocess.run(  # noqa: S603  # nosec B603
@@ -105,7 +107,7 @@ def plant(root: Path) -> Path:
         target.write_bytes(data)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "seed: sample repo with six planted hygiene issues")
+    git(repo, "commit", "-q", "-m", SEED_MESSAGE)
     return repo
 
 

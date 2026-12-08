@@ -27,8 +27,10 @@ approval mode (and memory), so importing a bot never restores Reads.
 
 ## Details outside the snippet
 
-- **Check-ins** (Profile card, Goals) stay off, their default. The only wake-up is the daily
-  schedule above, plus Run now.
+- **Check-ins** (Profile card, Goals) stay off, their default. The wake-ups you control are the
+  daily schedule above and Run now. The Schedules tab also shows a built-in "Watching its tasks"
+  row (wakes when a task reports back or every 5 min); whether its idle wakes cost credits is
+  unverified (`docs/credits.md`).
 - **Model:** leave the default until the credit measurement says otherwise (see
   `docs/credits.md`).
 - **Where the repo is:** tell the bot the absolute path of your `sample-repo/` in its first

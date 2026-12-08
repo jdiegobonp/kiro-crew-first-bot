@@ -15,7 +15,7 @@ make setup && kirocrew gateway           # terminal 1
 kirocrew kas login                       # interactive sign-in (or dashboard: Settings > Kiro account)
 make seed                                # plants sample-repo/ and expected-issues.json
 # Dashboard: create the bot (bot/BOT.md), then Profile card > Schedules > New schedule:
-#   name daily-repo-hygiene, 07:00, timezone America/Bogota, agent = your bot
+#   name kiro-crew-first-bot-daily, 07:00, timezone America/Bogota, agent = your bot
 kirocrew cron list                       # is the bot's schedule listed? note the answer in the PR
 kirocrew cron trigger <job_id>           # only if it is listed; otherwise use Run now
 make check-captures                      # exits 0 once every capture exists

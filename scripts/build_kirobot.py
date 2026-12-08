@@ -24,7 +24,7 @@ RULES = (
     "Never modify, delete, commit or push anything; ask for approval if a change is requested."
 )
 SCHEDULE = {
-    "name": "daily-repo-hygiene",
+    "name": "kiro-crew-first-bot-daily",
     "message": "Run the repo-hygiene checklist on sample-repo and report the findings.",
     "cron_expr": "0 7 * * *",
     "timezone": "America/Bogota",

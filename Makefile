@@ -3,6 +3,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 PORT ?= $(or $(KIROCREW_PORT),5476)
+ROOT := $(patsubst %/,%,$(dir $(abspath $(firstword $(MAKEFILE_LIST)))))
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 # region snippet:make-setup-target
@@ -50,13 +51,21 @@ verify-report: ## Exit 0 only if every seeded issue ID is in $(REPORT)
 TRIGGER ?= manual
 SOURCE ?= usage-footer
 
-log-credits: ## Log one bot run: make log-credits CREDITS=0.4 MODEL=auto [TRIGGER=scheduled]
+log-credits: ## Log one bot run: make log-credits CREDITS=<number> MODEL=<model> [TRIGGER=scheduled]
 	@$(PYTHON) scripts/log_credits.py --trigger "$(TRIGGER)" --model "$(MODEL)" \
 	  --credits "$(CREDITS)" --source "$(SOURCE)"
 
 check-credits-log: ## credits-log.csv rows must match runs.log, every credits value set
 	@$(PYTHON) scripts/log_credits.py --check
 # endregion snippet:credits-make-targets
+
+# region snippet:make-clean-target
+clean: ## Remove the schedule, reset sample-repo, delete the seeded files
+	@cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py
+	@cd "$(ROOT)" && $(PYTHON) scripts/remove_schedule.py
+	@cd "$(ROOT)" && { [ ! -d sample-repo/.git ] || { git -C sample-repo checkout -- . && git -C sample-repo clean -fd; }; }
+	@cd "$(ROOT)" && rm -rf sample-repo expected-issues.json
+# endregion snippet:make-clean-target
 
 venv: ## Create .venv with the pinned dev tools
 	python3 -m venv .venv
@@ -76,4 +85,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log clean venv lint test security help
