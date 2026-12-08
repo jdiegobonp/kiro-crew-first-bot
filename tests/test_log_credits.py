@@ -134,15 +134,43 @@ def test_zero_token_job_syntax_is_the_verified_one():
     assert "Never add --approval-mode auto" in body
 
 
-def test_credits_doc_lists_the_four_fallbacks_and_the_measured_section_is_a_placeholder():
+def test_credits_doc_lists_the_four_fallbacks_real_manual_runs_and_pending_placeholders():
     text = (ROOT / "docs/credits.md").read_text(encoding="utf-8")
     for needle in ["Pin a low-multiplier model", "Run weekly", "Manual trigger only", "zero-token"]:
         assert needle.lower() in text.lower()
     assert "0.05x" in text and "0.15x" in text and "1.0x" in text
+    for measured in ("0.81", "0.45", "0.42", "1.02", "2.70", "44s", "10s", "14s", "1m 4s"):
+        assert measured in text
+    assert "cancelled" in text.lower() and "`0` credits" in text
+    assert "kirocrew usage" in text and "2026-12-08     2.70      4" in text
     if "NEEDS HUMAN CAPTURE" in text:
         table = text.split("| Field | Value |", 1)[1].split("\n\n", 1)[0]
-        assert re.findall(r"`<[^`]+>`", table), "measured values must stay placeholders"
-        assert not re.search(r"\|\s*`?\d", table), "no measured number may appear before a capture"
+        pending_rows = [
+            line for line in table.splitlines() if "Scheduled run" in line or "idle hour" in line
+        ]
+        assert len(pending_rows) == 2
+        for row in pending_rows:
+            assert "NEEDS HUMAN CAPTURE" in row
+            assert re.findall(r"<[^>]+>", row), "pending rows must keep placeholders"
+
+
+def test_repo_credits_log_has_the_four_manual_runs_and_still_needs_a_scheduled_run():
+    csv_path, runs_path = ROOT / "credits-log.csv", ROOT / "runs.log"
+    assert log_credits.check(csv_path, runs_path) == []
+    rows = list(csv.DictReader(csv_path.open(encoding="utf-8")))
+    assert len(rows) == 4
+    assert all(
+        r["trigger"] == "manual" and r["model"] == "auto" and r["source"] == "usage-footer"
+        for r in rows
+    )
+    assert [Decimal(r["credits"]) for r in rows] == [
+        Decimal("0.81"),
+        Decimal("0.45"),
+        Decimal("0.42"),
+        Decimal("1.02"),
+    ]
+    assert sum(Decimal(r["credits"]) for r in rows) == Decimal("2.70")
+    assert log_credits.release_problems(csv_path, runs_path) == ["no scheduled run logged"]
 
 
 def test_check_captures_tracks_the_credits_log_and_doc_until_a_human_captures_them(tmp_path):

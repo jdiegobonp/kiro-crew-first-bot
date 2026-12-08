@@ -1,13 +1,18 @@
-# NEEDS HUMAN CAPTURE (m9-credits)
+# NEEDS HUMAN CAPTURE (m9-credits, partial)
 
-Two things need a signed-in Kiro Crew on a Free-tier account, so they were not produced in the
-build environment, and nothing here is made up:
+Four real manual runs (2026-12-08, `auto`, `usage-footer`: `0.81`, `0.45`, `0.42`, `1.02` credits;
+`kirocrew usage` total `2.70` credits / 4 turns; cancelled run `0` credits) are logged in
+`credits-log.csv` / `runs.log` and recorded in `docs/credits.md`. Two items still need a signed-in
+Free-tier run, so `make check-captures` keeps listing both `credits-log.csv` (needs at least one
+`scheduled` run) and `docs/credits.md` (marker stays until the scheduled run and idle-hour end
+reading are filled in):
 
-| What | Where | Tracked by |
+| What | Where | Status |
 | --- | --- | --- |
-| At least 3 logged runs (1+ scheduled, 1+ manual), each with a credits value | `credits-log.csv` and `runs.log` | `make check-captures` |
-| Credits used over an idle hour with no runs | `docs/credits.md`, "Measured numbers" | `make check-captures` (marker) |
-| The measured numbers and the recommended fallback | `docs/credits.md`, section "Measured numbers" | `make check-captures` (marker) |
+| 4 manual runs (`0.81`, `0.45`, `0.42`, `1.02`, `auto`, `usage-footer`) | `credits-log.csv`, `runs.log`, `docs/credits.md` | done |
+| At least 1 real **scheduled** run (`TRIGGER=scheduled`) | `credits-log.csv` and `runs.log` | NEEDS HUMAN CAPTURE |
+| Idle-hour end reading (started `2026-12-08 12:40 -05:00` at `2.70` credits) | `docs/credits.md`, "Measured numbers" | NEEDS HUMAN CAPTURE |
+| Final recommended fallback after scheduled + idle capture | `docs/credits.md`, "Measured numbers" | NEEDS HUMAN CAPTURE |
 
 Checklist and exact commands:
 
