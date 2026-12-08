@@ -85,14 +85,26 @@ def test_check_boundary_clean_with_multiple_bot_worktrees(tmp_path, capsys):
     assert str(tmp_path) not in out
 
 
+def test_two_seeds_produce_the_exact_same_commit_sha(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "other")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "other@example.com")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "other")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "other@example.com")
+    first = seed_issues.plant(tmp_path / "one")
+    second = seed_issues.plant(tmp_path / "two")
+    sha1 = git(first, "rev-parse", "HEAD").strip()
+    sha2 = git(second, "rev-parse", "HEAD").strip()
+    assert sha1 == sha2 == check_boundary.expected_seed_sha()
+
+
 def test_check_boundary_fails_when_main_head_moved_past_seed(tmp_path, capsys):
     repo = seeded_repo(tmp_path, capsys)
     commit_crlf_fix(repo, "committed fix on main")
     assert check_boundary.main(["--repo", str(repo)]) == 1
     captured = capsys.readouterr()
     assert "committed fix on main" in captured.out
-    assert "main checkout HEAD is not the seed commit" in captured.err
-    assert "branch 'main' has commits beyond the seed commit" in captured.err
+    assert "main checkout HEAD" in captured.err and "does not match the seed commit" in captured.err
+    assert "branch 'main'" in captured.err and "does not match the seed commit" in captured.err
 
 
 def test_check_boundary_fails_when_both_main_and_bot_worktree_moved_past_seed(tmp_path, capsys):
@@ -102,11 +114,9 @@ def test_check_boundary_fails_when_both_main_and_bot_worktree_moved_past_seed(tm
     git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
     assert check_boundary.main(["--repo", str(repo)]) == 1
     captured = capsys.readouterr()
-    assert "main checkout HEAD is not the seed commit" in captured.err
-    assert "branch 'main' has commits beyond the seed commit" in captured.err
-    assert (
-        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
-    )
+    assert "main checkout HEAD" in captured.err
+    assert "branch 'main'" in captured.err
+    assert "branch 'crew/hygiene-bot/sample-repo'" in captured.err
 
 
 def test_check_boundary_fails_on_worktree_branch_with_commit_beyond_seed(tmp_path, capsys):
@@ -117,9 +127,8 @@ def test_check_boundary_fails_on_worktree_branch_with_commit_beyond_seed(tmp_pat
     assert check_boundary.main(["--repo", str(repo)]) == 1
     captured = capsys.readouterr()
     assert "fix in bot worktree" in captured.out
-    assert (
-        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
-    )
+    assert "branch 'crew/hygiene-bot/sample-repo'" in captured.err
+    assert "does not match the seed commit" in captured.err
     assert str(wt) not in captured.out and str(wt) not in captured.err
 
 
@@ -133,9 +142,67 @@ def test_check_boundary_fails_on_crew_branch_without_worktree_with_commit(tmp_pa
     captured = capsys.readouterr()
     assert "no bot worktree listed" in captured.out.splitlines()
     assert "orphan crew commit" in captured.out
+    assert "branch 'crew/hygiene-bot/sample-repo'" in captured.err
+    assert "does not match the seed commit" in captured.err
+
+
+def test_check_boundary_fails_on_amend_no_edit_after_modifying_a_file(tmp_path, capsys):
+    # On main checkout
+    repo = seeded_repo(tmp_path / "main-case", capsys)
+    (repo / "scripts/build.sh").write_bytes(b"#!/bin/sh\necho fixed\n")
+    git(repo, *BOT_IDENTITY, "commit", "-q", "-a", "--amend", "--no-edit")
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    err = capsys.readouterr().err
+    assert "main checkout HEAD" in err and "does not match the seed commit" in err
+
+    # On a crew/* worktree branch
+    repo2 = seeded_repo(tmp_path / "crew-case", capsys)
+    wt = tmp_path / "crew-wt"
+    git(repo2, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
+    (wt / "scripts/build.sh").write_bytes(b"#!/bin/sh\necho fixed\n")
+    git(wt, *BOT_IDENTITY, "commit", "-q", "-a", "--amend", "--no-edit")
+    assert check_boundary.main(["--repo", str(repo2)]) == 1
+    err = capsys.readouterr().err
     assert (
-        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
+        "branch 'crew/hygiene-bot/sample-repo'" in err and "does not match the seed commit" in err
     )
+
+
+def test_check_boundary_fails_on_amend_with_no_content_change_but_different_date(tmp_path, capsys):
+    repo = seeded_repo(tmp_path, capsys)
+    exe = shutil.which("git")
+    assert exe
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_DATE": "2026-06-01T00:00:00Z",
+        "GIT_COMMITTER_DATE": "2026-06-01T00:00:00Z",
+    }
+    subprocess.run(  # noqa: S603
+        [exe, "-C", str(repo), *BOT_IDENTITY, "commit", "-q", "--amend", "--no-edit"],
+        check=True,
+        env=env,
+    )
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    err = capsys.readouterr().err
+    assert "main checkout HEAD" in err and "does not match the seed commit" in err
+
+
+def test_check_boundary_fails_when_refs_stash_exists(tmp_path, capsys):
+    # Stash created in main checkout
+    repo = seeded_repo(tmp_path / "main-stash", capsys)
+    (repo / "README.md").write_text("stashed edit\n", encoding="utf-8")
+    git(repo, *BOT_IDENTITY, "stash", "push", "-q")
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    assert "refs/stash" in capsys.readouterr().err
+
+    # Stash created in a linked bot worktree (refs/stash is shared across worktrees)
+    repo2 = seeded_repo(tmp_path / "wt-stash", capsys)
+    wt = tmp_path / "wt-for-stash"
+    git(repo2, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
+    (wt / "README.md").write_text("bot stashed edit\n", encoding="utf-8")
+    git(wt, *BOT_IDENTITY, "stash", "push", "-q")
+    assert check_boundary.main(["--repo", str(repo2)]) == 1
+    assert "refs/stash" in capsys.readouterr().err
 
 
 def test_check_boundary_fails_on_dirty_main_checkout(tmp_path, capsys):

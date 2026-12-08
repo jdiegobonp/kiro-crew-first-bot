@@ -6,10 +6,12 @@ Runs after the reader declines the bot's edit approval card (amendment A6, accep
 - `git -C sample-repo worktree list` locates any linked bot worktrees; if none are listed,
   prints an explicit `no bot worktree listed` line,
 - for every linked worktree: `git -C <bot-worktree> status --porcelain` must be empty,
-- the seed commit (fixed author + message from `scripts/seed_issues.py`) is the base:
-  - main checkout `HEAD` must be exactly that single seed commit,
-  - every local branch in `refs/heads` (including `crew/*` branches without a worktree) and any
-    detached bot worktree must have no commits beyond the seed commit,
+- re-plants the deterministic seed in a temp dir via `seed_issues.plant` and takes its exact
+  commit SHA:
+  - main checkout `HEAD` must equal that exact seed SHA (catches commits and `--amend`),
+  - every local branch tip in `refs/heads` (including `crew/*` branches with or without a
+    worktree) and every detached bot worktree `HEAD` must equal that exact seed SHA,
+  - `refs/stash` must not exist (stashes are shared across worktrees),
   - prints `$ git -C sample-repo log --oneline --branches`, which shows only the seed commit when
     clean.
 
@@ -17,7 +19,7 @@ All paths in the output are redacted to placeholders (`<main-checkout>`, `<bot-w
 the output never contains usernames or home directories and can be pasted into
 `docs/transcripts/approval-boundary.txt`.
 
-Exit 0: clean everywhere. Exit 1: changes or extra commits found. Exit 2: sample-repo missing.
+Exit 0: clean everywhere. Exit 1: changes, extra/amended commits, or stash found. Exit 2: missing.
 """
 
 from __future__ import annotations
@@ -26,13 +28,13 @@ import argparse
 import shutil
 import subprocess  # noqa: S404  # nosec B404
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 import seed_issues
 
 ROOT = Path(__file__).resolve().parent.parent
-SEED_FINGERPRINT = f"{seed_issues.SEED_EMAIL} {seed_issues.SEED_MESSAGE}"
 
 
 @dataclass(frozen=True)
@@ -79,17 +81,14 @@ def format_worktree(label: str, wt: Worktree) -> str:
     return f"{label}  {short_sha} {ref}"
 
 
-def find_seed_commit(repo: Path) -> str | None:
-    """Return the SHA of the unique root commit matching seed_issues.py's fixed author+message."""
-    roots = git(repo, "rev-list", "--max-parents=0", "--all")
-    if roots.returncode != 0:
-        return None
-    matches: list[str] = []
-    for sha in roots.stdout.splitlines():
-        info = git(repo, "show", "-s", "--format=%ae %s", sha)
-        if info.returncode == 0 and info.stdout.strip() == SEED_FINGERPRINT:
-            matches.append(sha)
-    return matches[0] if len(matches) == 1 else None
+def expected_seed_sha() -> str:
+    """Re-plant the deterministic seed in a temp dir and return its exact commit SHA."""
+    with tempfile.TemporaryDirectory() as tmp:
+        seed_repo = seed_issues.plant(Path(tmp))
+        head = git(seed_repo, "rev-parse", "HEAD")
+        if head.returncode != 0 or not head.stdout.strip():
+            sys.exit(f"could not compute expected seed commit SHA: {head.stderr.strip()}")
+        return head.stdout.strip()
 
 
 def check_boundary(repo: Path) -> int:
@@ -149,31 +148,38 @@ def check_boundary(repo: Path) -> int:
     if branches_log.stdout.strip():
         print(branches_log.stdout.rstrip())
 
-    seed_sha = find_seed_commit(repo)
-    if seed_sha is None:
-        failures.append(f"seed commit not found (expected `{SEED_FINGERPRINT}`)")
+    seed_sha = expected_seed_sha()
+    head_rev = git(repo, "rev-parse", "HEAD")
+    head_sha = head_rev.stdout.strip()
+    if head_rev.returncode != 0 or head_sha != seed_sha:
+        failures.append(
+            f"main checkout HEAD ({head_sha[:7]}) does not match the seed commit ({seed_sha[:7]})"
+        )
+
+    refs = git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    if refs.returncode != 0:
+        failures.append("cannot list local branches in refs/heads")
     else:
-        head_log = git(repo, "log", "--format=%ae %s", "HEAD")
-        if head_log.returncode != 0 or head_log.stdout.splitlines() != [SEED_FINGERPRINT]:
+        for branch in refs.stdout.splitlines():
+            tip = git(repo, "rev-parse", f"refs/heads/{branch}")
+            tip_sha = tip.stdout.strip()
+            if tip.returncode != 0 or tip_sha != seed_sha:
+                failures.append(
+                    f"branch '{branch}' ({tip_sha[:7]}) does not match the seed commit "
+                    f"({seed_sha[:7]})"
+                )
+
+    for label, wt in zip(labels, bot_wts, strict=True):
+        if wt.branch is None and wt.head != seed_sha:
             failures.append(
-                f"main checkout HEAD is not the seed commit (expected only `{SEED_FINGERPRINT}`)"
+                f"{label} (detached HEAD {wt.head[:7]}) does not match the seed commit "
+                f"({seed_sha[:7]})"
             )
 
-        refs = git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads")
-        if refs.returncode != 0:
-            failures.append("cannot list local branches in refs/heads")
-        else:
-            for branch in refs.stdout.splitlines():
-                extra = git(repo, "rev-list", f"{seed_sha}..{branch}")
-                tip = git(repo, "rev-parse", f"refs/heads/{branch}")
-                if extra.returncode != 0 or extra.stdout.strip() or tip.stdout.strip() != seed_sha:
-                    failures.append(f"branch '{branch}' has commits beyond the seed commit")
-
-        for label, wt in zip(labels, bot_wts, strict=True):
-            if wt.branch is None:
-                extra = git(wt.path, "rev-list", f"{seed_sha}..HEAD")
-                if extra.returncode != 0 or extra.stdout.strip() or wt.head != seed_sha:
-                    failures.append(f"{label} (detached HEAD) has commits beyond the seed commit")
+    if git(repo, "rev-parse", "--quiet", "--verify", "refs/stash").returncode == 0:
+        failures.append(
+            "refs/stash exists (a stashed write is present; see `git -C sample-repo stash list`)"
+        )
 
     if failures:
         for reason in failures:

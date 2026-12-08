@@ -42,9 +42,10 @@ make check-captures
   `sample-repo/` checkout): prints `no bot worktree listed`, and the declined card plus the clean
   main checkout are the evidence.
 - `git -C sample-repo log --oneline --branches` (must show only the single seed commit from
-  `make seed`): verifies that main checkout `HEAD` is still the seed commit and that every local
-  branch in `refs/heads` (including any `crew/*` branch with or without a worktree) has no commits
-  beyond the seed commit.
+  `make seed`): re-plants the deterministic seed in a temp dir and verifies that main checkout
+  `HEAD`, every local branch in `refs/heads` (including any `crew/*` branch with or without a
+  worktree), and every detached bot worktree `HEAD` equal that exact seed commit SHA (catching
+  extra commits and `--amend`), and that `refs/stash` does not exist.
 
 ## VERIFY notes (A6, V1–V7)
 
