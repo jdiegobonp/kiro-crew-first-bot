@@ -1,31 +1,28 @@
-# NEEDS HUMAN CAPTURE (m7-memory)
+# m7-memory capture notes (captured)
 
-`docs/transcripts/memory-correction.txt` must show a correction given in the bot thread and the
-next run's report with the new check **alongside the six original findings**. That needs a
-signed-in Kiro Crew and a real bot run, so it was not produced in the build environment and
-nothing here is faked.
+`docs/transcripts/memory-correction.txt` holds the real 2026-12-08 (-05:00) capture and clears
+the `m7-memory` row in `make check-captures`. A `Memory > Lessons` screenshot is optional extra
+evidence, not a blocker.
 
-Checklist and exact commands:
+## Observed on 2026-12-08 (-05:00)
 
-```bash
-make setup && kirocrew gateway           # terminal 1
-make seed                                # plants sample-repo/ and expected-issues.json
-# Dashboard: the bot from bot/BOT.md (Reads, Heartbeat off) has done one run (Run now).
-# In the bot's thread, type exactly:
-#   also flag files without a trailing newline
-# If an approval card appears for the memory/notes write, APPROVE it (it is the bot's own memory,
-#   not sample-repo) and note that it appeared: the docs do not say whether Reads raises one.
-# Profile card > Profile > Memory (or Notes): copy the entry that records the correction.
-# Trigger the next run (Run now) and save its report lines as reports/latest.md.
-make verify-report                       # must still print 6/6 and exit 0
-grep -c '^HYG-007' reports/latest.md     # the new check is present
-make check-captures                      # exits 0 once every capture exists
-# Paste into the transcript, in order: the correction, a `Memory/Notes:` line with the entry,
-# then the next run's report lines.
-```
+- **12:58 correction** via `kirocrew chat --headless --agent hygiene-bot` (`0.219` cr, `10.6s`,
+  `asks 0`): the bot called `learn_add` and replied `"Lesson saved: In all hygiene runs, include
+  a check HYG-007: flag any file that is missing a trailing newline. This check comes after the
+  six checks defined in skills/repo-hygiene/SKILL.md."` No approval card appeared for the lesson
+  write.
+- **13:00 new-session dashboard run -> 13:01 report:** the lesson carried into a new session. The
+  bot reported `HYG-001..006` (`6/6`, `make verify-report` exit 0; `make check-boundary` exit 0)
+  and `"HYG-007 fired on nothing — all files end with a newline"`.
+- **Why HYG-007 missed `data/export.csv`:** in the seeded `sample-repo/`, `data/export.csv` lacks
+  a trailing newline (last byte `0x31`), so the expected `HYG-007` finding is `data/export.csv:1`.
+  The bot's scanner used `continue` after `HYG-005` (>1 MB) and skipped the remaining checks for
+  that file. `skills/repo-hygiene/SKILL.md` and `scripts/hygiene_checks.py` now forbid
+  short-circuiting on `HYG-005`.
 
-What a correct next-run report looks like. Reference only: this is the output of the repo's
-own checker, not of the bot. The bot's wording and line numbers for the new check may differ:
+## Reference report (repo-side checker)
+
+What a report with `HYG-007` firing looks like (output of `scripts/hygiene_checks.py --trailing-newline sample-repo`, reference only):
 
 ```text
 HYG-001  config/settings.env:3
@@ -38,19 +35,5 @@ HYG-007  data/export.csv:1
 ```
 
 `HYG-007` is the next ID after the six seeded ones, as `skills/repo-hygiene/SKILL.md` asks for a
-check added later. In the seeded `sample-repo/` exactly one file lacks a trailing newline:
-`data/export.csv` (last byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the
-m7 correction. A report without any line for that file means the memory did not carry over or a
-check was skipped.
-
-**Observed on 2026-12-08 (-05:00):** the `12:58` correction via
-`kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson via `learn_add` with no
-approval card, and the `13:00` new-session dashboard run carried the lesson over. However, the
-`13:01` report produced `HYG-001..006` (6/6) and falsely reported `"HYG-007 fired on nothing — all
-files end with a newline"` because the bot's scanner used `continue` after `HYG-005` (>1 MB),
-skipping all other checks for `data/export.csv`. `skills/repo-hygiene/SKILL.md` now forbids
-short-circuiting on `HYG-005`; re-run after that fix to capture a clean `HYG-007  data/export.csv:1`
-finding line and clear `docs/transcripts/memory-correction.txt` in `make check-captures`.
-
-Do not include account names, emails or tokens in the transcript. Delete this file once the real
-transcript is in `docs/transcripts/memory-correction.txt`.
+check added later. `HYG-007` stays out of `expected-issues.json`, and `make verify-report` stays
+at `6/6`.

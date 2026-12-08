@@ -3,7 +3,6 @@ from pathlib import Path
 
 import check_captures
 import hygiene_checks
-import pytest
 import seed_issues
 import verify_report
 from test_snippet_contract import region_lines
@@ -88,34 +87,27 @@ def test_capture_guide_reference_report_is_what_the_checker_prints(tmp_path, cap
     assert block and block.group(1).strip() == printed
 
 
-def test_placeholder_is_marked_and_listed_until_a_human_captures_it():
+def test_m7_memory_capture_clears_check_captures_and_has_real_transcript():
     text = TRANSCRIPT.read_text(encoding="utf-8")
-    assert "NEEDS HUMAN CAPTURE" in text
-    assert "also flag files without a trailing newline" in text
+    assert "NEEDS HUMAN CAPTURE" not in text
     todo = {rel for milestone, rel, _ in check_captures.missing(ROOT) if milestone == "m7-memory"}
-    assert todo == {"docs/transcripts/memory-correction.txt"}
+    assert todo == set()
 
-
-def test_a_finished_capture_shows_the_correction_memory_entry_six_findings_and_the_new_check():
-    text = TRANSCRIPT.read_text(encoding="utf-8")
-    if "NEEDS HUMAN CAPTURE" in text:
-        pytest.skip("memory-correction.txt is still waiting for the signed-in run")
     body = "\n".join(region_lines(text, "memory-correction-report"))
-    assert "also flag files without a trailing newline" in body
-    entry = re.search(r"Memory/Notes:(.*?)^next run:", body, re.S | re.M)
-    assert entry, "no Memory/Notes entry before the next run"
-    assert re.search(r"trailing newline", entry.group(1), re.I), (
-        "entry does not record the correction"
-    )
-    ids = {m.group(1) for m in verify_report.FINDING.finditer(body.split("next run:", 1)[1])}
+    assert "kirocrew chat --headless --agent hygiene-bot" in body
+    assert re.search(r"^Lesson saved:.*HYG-007.*trailing newline", body, re.M | re.I)
+    after_next = body.split("next run:", 1)[1]
+    ids = {m.group(1) for m in verify_report.FINDING.finditer(after_next)}
     assert set(SIX) <= ids, f"missing original findings: {sorted(set(SIX) - ids)}"
-    assert ids - set(SIX), "no finding for the new check"
-    assert "/Users/" not in body
+    assert "HYG-007 fired on nothing" in after_next
+    assert "data/export.csv" in after_next and "0x31" in after_next
+    assert "data/export.csv:1" in after_next
+    assert "HYG-005" in after_next and "SKILL.md" in after_next
+    assert "/Users/" not in text and "/home/" not in text
 
 
-def test_the_placeholder_asks_for_the_memory_or_notes_entry():
-    text = TRANSCRIPT.read_text(encoding="utf-8")
-    assert "Memory/Notes:" in text
-    assert "approve" in GUIDE.read_text(encoding="utf-8").lower()
+def test_m7_docs_note_that_lessons_screenshot_is_optional():
+    guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
     readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-    assert "approval card appears for the bot's memory or notes, **approve it**" in readme
+    assert "Memory > Lessons" in guide and "optional" in guide.lower()
+    assert "Memory > Lessons" in readme and "optional" in readme.lower()

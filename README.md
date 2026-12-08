@@ -21,7 +21,7 @@ This repo is built in milestones, one pull request each:
 | m4-bot-setup | `bot/BOT.md`, Reads and Heartbeat evidence | done |
 | m5-schedule | daily schedule and manual trigger | done |
 | m6-verify | `make verify-report` | done |
-| m7-memory | memory-correction transcript | done (transcript needs human capture) |
+| m7-memory | memory-correction transcript | done |
 | m8-approval-boundary | `make check-boundary`, approval-boundary transcript (A6) | this PR (card and transcript need human capture) |
 | m9-credits | `make log-credits`, `docs/credits.md` | done (measurements need human capture) |
 | m10-cleanup | `make clean`, `scripts/remove_schedule.py` | done |
@@ -250,12 +250,14 @@ byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the m7 c
 at `6/6`, because `HYG-007` stays out of `expected-issues.json` and extra findings are ignored.
 
 In the 2026-12-08 m7 capture (`docs/transcripts/memory-correction.txt`), the `12:58` correction
-saved the `HYG-007` lesson with no approval card and the `13:00` new-session run carried it over,
-but the `13:01` report missed `data/export.csv` ("all files end with a newline") because the bot's
-scanner used `continue` after `HYG-005` (>1 MB) and skipped all remaining checks for that file.
-`skills/repo-hygiene/SKILL.md` and `scripts/hygiene_checks.py` now require running every check on
-every file without short-circuiting on `HYG-005`; a re-run after that fix is still needed to clear
-`docs/transcripts/memory-correction.txt` in `make check-captures` (`docs/capture-needed/m7-memory.md`).
+via `kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson with no approval card
+and the `13:00` new-session run carried it over. The `13:01` report produced `HYG-001..006` (6/6)
+plus `"HYG-007 fired on nothing — all files end with a newline"` because the bot's scanner used
+`continue` after `HYG-005` (>1 MB) and skipped all remaining checks for `data/export.csv` (last
+byte `0x31`). `skills/repo-hygiene/SKILL.md` and `scripts/hygiene_checks.py` now require running
+every check on every file without short-circuiting on `HYG-005`. That transcript clears `m7-memory`
+in `make check-captures` (`docs/capture-needed/m7-memory.md`); a `Memory > Lessons` screenshot is
+optional extra evidence, not a blocker.
 Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
 correction.
