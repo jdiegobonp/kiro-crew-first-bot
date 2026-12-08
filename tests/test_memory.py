@@ -41,6 +41,31 @@ def test_the_new_check_is_opt_in_so_the_six_seeded_findings_do_not_change(tmp_pa
     assert hygiene_checks.main(["--trailing-newline", repo]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.split()[0] for line in lines] == [*SIX, "HYG-007"]
+    assert "HYG-007  data/export.csv:1" in lines
+
+
+def test_file_over_1mb_still_gets_every_other_check(tmp_path):
+    big = tmp_path / "huge.txt"
+    payload = b"AKIA1234567890ABCDEF\r\nTODO fix me\r\n" + (b"x" * (hygiene_checks.MAX_BYTES + 16))
+    big.write_bytes(payload)
+    ids = {issue_id for issue_id, _rel, _line in hygiene_checks.find_issues(tmp_path)}
+    assert {"HYG-001", "HYG-004", "HYG-005", "HYG-006"} <= ids
+    assert hygiene_checks.find_missing_trailing_newline(tmp_path) == [("HYG-007", "huge.txt", 1)]
+
+
+def test_failing_check_surfaces_as_error_never_no_findings(tmp_path, monkeypatch, capsys):
+    (tmp_path / "sample.txt").write_bytes(b"ok\n")
+
+    def boom(self):
+        raise PermissionError("permission denied")
+
+    monkeypatch.setattr(Path, "read_bytes", boom)
+    rc = hygiene_checks.main([str(tmp_path)])
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert captured.out == ""
+    assert "check error:" in captured.err and "permission denied" in captured.err
+    assert "no findings" not in (captured.out + captured.err).lower()
 
 
 def test_verify_report_still_passes_with_the_extra_memory_check(tmp_path, capsys):

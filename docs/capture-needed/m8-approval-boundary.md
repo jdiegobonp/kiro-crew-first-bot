@@ -57,9 +57,10 @@ Record what you observe during the signed-in capture for each item:
   article repo, or the bot workspace)? In the m6 capture (`docs/transcripts/bot-read-run.txt`),
   the bot read the user's own `sample-repo/` checkout; confirm whether an edit request creates a
   linked worktree or stays in `sample-repo/`.
-- **V3 (Reads mode vs. Settings → Security default):** With Permissions set to Reads and
-  Settings → Security tool approval at its default (Automatic), does the CRLF edit produce an
-  approval card, a refusal, or something else?
+- **V3 (Reads mode vs. Settings → Security default):** **Observed (2026-12-08 12:45 -05:00):**
+  with Permissions set to Reads, the CRLF edit request **did** raise an approval card in the bot
+  thread (Yes/No-style buttons, shown with the refusal text) and was declined at 12:45.
+  `docs/approval-card.png` still needs a clean screenshot capture (`NEEDS HUMAN CAPTURE`).
 - **V4 (partial writes):** Does a declined card leave any partial or temporary file in either
   `sample-repo/` or the bot's worktree? `make check-boundary` checks both.
 - **V5 (`kirocrew security events`):** Does `kirocrew security events` record the declined call,

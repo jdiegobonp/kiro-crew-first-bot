@@ -17,7 +17,11 @@ Check the target repository (default `sample-repo/`) for these six problems:
 3. `HYG-003` broken relative Markdown link (the target file does not exist)
 4. `HYG-004` TODO without an issue reference (anything other than `TODO(#123)`)
 5. `HYG-005` file over 1 MB
-6. `HYG-006` CRLF line endings
+6. `HYG-006` CRLF line endings (use portable `grep -c $'\r'` or `file`, never `grep -P`)
+
+Run every check on every file: the `HYG-005` size check must not short-circuit other checks.
+Never send stderr to `/dev/null`; report any failed check command as a check error, never as a
+pass or no findings.
 <!-- endregion snippet:skill-frontmatter -->
 
 ## Report format

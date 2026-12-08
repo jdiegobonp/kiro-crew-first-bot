@@ -39,7 +39,7 @@ def test_makefile_prefers_venv_python_then_python3():
 
 def test_check_python_guard_passes_and_rejects_too_old_or_missing_interpreter():
     make = shutil.which("make")
-    fix = "uv venv --python 3.12 && uv pip install -r requirements-dev.txt"
+    fix = "uv venv --clear --python 3.12 && uv pip install -r requirements-dev.txt"
 
     ok = subprocess.run(
         [make, "--no-print-directory", "check-python"], cwd=ROOT, capture_output=True, text=True

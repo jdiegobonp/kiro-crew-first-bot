@@ -1,11 +1,28 @@
+# NEEDS HUMAN CAPTURE (m7-memory, partial): real 2026-12-08 (-05:00) lesson write and follow-up
+# run recorded below; a re-run after the SKILL.md size-check fix is still needed so next run:
+# emits a real `HYG-007  data/export.csv:1` finding line (see docs/capture-needed/m7-memory.md).
+# Times are Bogotá (-05:00); cron job id redacted to <job_id>; home paths redacted to ~.
+#
+# Context from real 2026-12-08 notes (summary):
+# - 12:53 manual Run now on <job_id>: 5 findings, HYG-006 "no CRLF found" (silent false negative:
+#   macOS BSD grep 2.6.0 rejected -P with stderr sent to /dev/null; `grep -c $'\r' scripts/build.sh` = 2).
+# - 12:58 correction sent via `kirocrew chat --headless --agent hygiene-bot` (0.219 cr, 10.6s,
+#   asks 0): bot called learn_add; no approval card appeared for the lesson write.
+# - 13:00 new-session dashboard thread run: lesson carried into a new session; the bot wrote its own
+#   Python scanner including HYG-007, but HYG-005 (>1 MB) `continue` skipped the other checks for
+#   that file.
+# - 13:01 report: HYG-001..006 at 6/6 (`make verify-report` -> "6/6 issues reported", exit 0;
+#   `make check-boundary` exit 0), plus false negative "HYG-007 fired on nothing — all files end
+#   with a newline" (`grep -c ^HYG-007` = 0). Plainly, the miss was caused by the HYG-005 (>1 MB)
+#   size-check `continue` short-circuit skipping `data/export.csv` (last byte 0x31).
 # region snippet:memory-correction-report
-# NEEDS HUMAN CAPTURE (m7-memory): not captured. It needs a signed-in Kiro Crew and a real bot run.
-# Steps and exact commands: docs/capture-needed/m7-memory.md
-# Replace everything between the region markers with the real transcript, in this order:
-#   1. the correction you typed  2. the Memory/Notes entry  3. the next run's report lines
+# 12:58 (-05:00): correction via `kirocrew chat --headless --agent hygiene-bot` (no approval card)
 > also flag files without a trailing newline
-<paste the bot's reply here>
-Memory/Notes: <paste the entry from Profile card > Profile > Memory or Notes>
+Lesson saved: In all hygiene runs, include a check HYG-007: flag any file that is missing a trailing newline. This check comes after the six checks defined in skills/repo-hygiene/SKILL.md.
+Memory/Notes: In all hygiene runs, include a check HYG-007: flag any file that is missing a trailing newline. This check comes after the six checks defined in skills/repo-hygiene/SKILL.md.
 next run:
-<paste the next run's report lines: the six original findings plus the new check>
+# 13:00 new-session dashboard run -> 13:01 report (summary from notes; re-run needed after SKILL.md fix)
+# HYG-001..006 reported (6/6, `make verify-report` exit 0)
+# HYG-007 fired on nothing — all files end with a newline
+# Miss cause: HYG-005 (>1 MB) `continue` short-circuit skipped data/export.csv (last byte 0x31).
 # endregion snippet:memory-correction-report

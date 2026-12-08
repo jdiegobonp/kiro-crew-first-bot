@@ -39,7 +39,18 @@ HYG-007  data/export.csv:1
 
 `HYG-007` is the next ID after the six seeded ones, as `skills/repo-hygiene/SKILL.md` asks for a
 check added later. In the seeded `sample-repo/` exactly one file lacks a trailing newline:
-`data/export.csv`. A report without any line for that file means the memory did not carry over.
+`data/export.csv` (last byte `0x31`), so `HYG-007  data/export.csv:1` is the expected result of the
+m7 correction. A report without any line for that file means the memory did not carry over or a
+check was skipped.
+
+**Observed on 2026-12-08 (-05:00):** the `12:58` correction via
+`kirocrew chat --headless --agent hygiene-bot` saved the `HYG-007` lesson via `learn_add` with no
+approval card, and the `13:00` new-session dashboard run carried the lesson over. However, the
+`13:01` report produced `HYG-001..006` (6/6) and falsely reported `"HYG-007 fired on nothing — all
+files end with a newline"` because the bot's scanner used `continue` after `HYG-005` (>1 MB),
+skipping all other checks for `data/export.csv`. `skills/repo-hygiene/SKILL.md` now forbids
+short-circuiting on `HYG-005`; re-run after that fix to capture a clean `HYG-007  data/export.csv:1`
+finding line and clear `docs/transcripts/memory-correction.txt` in `make check-captures`.
 
 Do not include account names, emails or tokens in the transcript. Delete this file once the real
 transcript is in `docs/transcripts/memory-correction.txt`.
