@@ -9,7 +9,8 @@ sample-repo/ does not exist, or when all of these hold:
 - `git log` on HEAD prints exactly one line, `<seed email> <seed commit message>`, the fixed
   identity and message that seed_issues.py commits with,
 - `git worktree list` shows no worktree other than sample-repo/ itself (a bot's own working tree
-  or branch would live in the same `.git/`, and `rm -rf` would delete it).
+  or branch would live in the same `.git/`, and `rm -rf` would delete it),
+- it has no local branch besides the one HEAD is on, and no stash (both live only in `.git/`).
 
 Exit 0: safe to clean. Exit 1: refused, with the reason; nothing was changed.
 """
@@ -62,6 +63,22 @@ def problems(repo: Path) -> list[str]:
         return [
             f"{repo.name}/ has other git worktrees ({', '.join(others)}); deleting it would "
             "destroy them. Remove the bot (or those worktrees) first"
+        ]
+    code, heads = git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    code2, current = git(repo, "symbolic-ref", "--quiet", "--short", "HEAD")
+    if code != 0:
+        return [f"cannot list the branches of {repo.name}/: {heads}"]
+    extra = [b for b in heads.splitlines() if b != (current if code2 == 0 else None)]
+    if extra:
+        return [
+            f"{repo.name}/ has local branches besides the seed's current one "
+            f"({', '.join(extra)}); deleting it would destroy their commits. "
+            "Remove the bot (or those branches) first"
+        ]
+    if git(repo, "rev-parse", "--quiet", "--verify", "refs/stash")[0] == 0:
+        return [
+            f"{repo.name}/ has a git stash (see `git -C {repo.name} stash list`); "
+            "deleting it would destroy the stashed changes. Drop or apply the stash first"
         ]
     return []
 

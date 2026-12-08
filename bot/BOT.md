@@ -39,9 +39,8 @@ approval mode (and memory), so importing a bot never restores Reads.
   working tree and branch (Crew 0.12.0+); and that working tree and memory isolation are not a
   filesystem permission boundary: file access depends on the permission mode. So the bot
   may read your checkout or its own working-tree copy. Confirm in the Tools panel on the first
-  run which path it read. **Release gate:** that the bot really reads `sample-repo/` and reports
-  all six IDs is not yet proven; `make check-captures` fails until
-  `docs/transcripts/bot-read-run.txt` holds a real signed-in run (`docs/capture-needed/m6-bot-read-run.md`).
+  run which path it read. **Captured fact:** in the m6 run the bot read the user's own checkout
+  (`sample-repo/` in the repo) and reported 6/6; see `docs/transcripts/bot-read-run.txt`.
 - **Heartbeat check:** in the Schedules tab the Heartbeat row should read as disabled; capture
   it as `docs/heartbeat-disabled.png`.
 - **Permissions check:** Profile card, Settings, Permissions should show Reads; capture it as

@@ -121,7 +121,10 @@ def test_clean_region_guards_removes_the_schedule_resets_and_deletes_the_seeded_
     assert "git -C sample-repo clean -fd" in body
     assert "rm -rf sample-repo expected-issues.json" in body
     assert "--approval-mode" not in body
-    assert body.count('cd "$(ROOT)"') == 4  # every step is anchored to the Makefile directory
+    assert body.count('cd "$(ROOT)"') == 1  # one anchored chain
+    recipe = body.split("clean:", 1)[1]
+    assert recipe.count("&&") >= 5 and "||" in recipe  # steps are chained, not separate lines
+    assert len([ln for ln in recipe.splitlines()[1:] if ln.startswith("\t@")]) == 1
 
 
 def git(repo, *args, env=None):
@@ -138,7 +141,7 @@ def git(repo, *args, env=None):
 
 
 def project_copy(tmp_path):
-    work = tmp_path / "work"
+    work = tmp_path / "my work dir"
     (work / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "Makefile", work / "Makefile")
     for script in ["seed_issues.py", "remove_schedule.py", "clean_guard.py"]:
@@ -331,8 +334,114 @@ def test_make_clean_refuses_when_sample_repo_has_another_git_worktree(tmp_path, 
     assert "other git worktrees" in done.stderr and "bot-tree" in done.stderr
     assert repo.exists() and digest(bot_tree) == before
     git(repo, "worktree", "remove", "--force", str(bot_tree))
+    git(repo, "branch", "-D", "bot/work")  # the worktree's branch is refused on its own
     assert run_make(work, plain_path(), tmp_path / "home").returncode == 0
     assert not repo.exists()
+
+
+def test_make_i_cannot_skip_the_guard(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    shutil.rmtree(work / "sample-repo")
+    foreign_repo(work / "sample-repo")
+    before = digest(work / "sample-repo")
+    for flags in (["-i"], ["--ignore-errors"], ["-k"]):
+        done = run_make(work, plain_path(), tmp_path / "home", None, *flags)
+        assert "not the repo `make seed` created" in done.stderr, flags
+        assert digest(work / "sample-repo") == before, flags
+        assert (work / "expected-issues.json").exists(), flags
+
+
+def test_make_clean_works_from_a_path_with_spaces_and_acts_only_on_that_repo(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    assert " " in str(work)
+    elsewhere = tmp_path / "other place"
+    foreign_repo(elsewhere / "sample-repo")
+    before = digest(elsewhere)
+    for cwd in (work, elsewhere):
+        seed_issues.main(["--root", str(work)])
+        capsys.readouterr()
+        done = run_make(work, plain_path(), tmp_path / "home", cwd)
+        assert done.returncode == 0, done.stderr
+        assert not (work / "sample-repo").exists()
+    assert digest(elsewhere) == before
+
+
+def test_make_clean_refuses_an_extra_local_branch_and_leaves_files_untouched(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    repo = work / "sample-repo"
+    git(repo, "branch", "bot/draft")
+    before = digest(repo)
+    done = run_make(work, plain_path(), tmp_path / "home")
+    assert done.returncode != 0
+    assert "local branches" in done.stderr and "bot/draft" in done.stderr
+    assert "Nothing was changed" in done.stderr
+    assert digest(repo) == before and (work / "expected-issues.json").exists()
+    git(repo, "branch", "-D", "bot/draft")
+    assert run_make(work, plain_path(), tmp_path / "home").returncode == 0
+
+
+def test_make_clean_refuses_a_stash_and_leaves_files_untouched(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    repo = work / "sample-repo"
+    (repo / "README.md").write_text("work in progress\n")
+    identity = ["-c", "user.name=me", "-c", "user.email=me@example.com"]
+    git(repo, *identity, "stash", "push", "-q")
+    before = digest(repo)
+    assert "stash@{0}" in git(repo, "stash", "list")
+    done = run_make(work, plain_path(), tmp_path / "home")
+    assert done.returncode != 0
+    assert "git stash" in done.stderr and "Nothing was changed" in done.stderr
+    assert digest(repo) == before and (work / "expected-issues.json").exists()
+    git(repo, "stash", "drop", "-q")
+    assert run_make(work, plain_path(), tmp_path / "home").returncode == 0
+
+
+def seeded_for_root_tests(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    (work / "sample-repo/README.md").write_text("uncommitted\n")
+    return work, digest(work / "sample-repo")
+
+
+def test_make_clean_refuses_when_root_is_empty_or_has_no_makefile(tmp_path, capsys):
+    work, before = seeded_for_root_tests(tmp_path, capsys)
+    elsewhere = tmp_path / "no makefile here"
+    elsewhere.mkdir()
+    for root in ("", str(elsewhere), str(tmp_path / "missing")):
+        done = run_make(work, plain_path(), tmp_path / "home", None, f"ROOT={root}")
+        assert done.returncode != 0, root
+        assert "cannot locate this Makefile's folder" in done.stderr, root
+        assert digest(work / "sample-repo") == before, root
+        assert (work / "expected-issues.json").exists(), root
+
+
+def test_make_clean_refuses_with_a_message_when_root_cannot_be_resolved(tmp_path, capsys):
+    work, before = seeded_for_root_tests(tmp_path, capsys)
+    extra = tmp_path / "extra.mk"
+    extra.write_text("# extra makefile\n")
+    make = shutil.which("make")
+    assert make
+    env = {"PATH": plain_path(), "HOME": str(tmp_path / "home"), "MAKEFILES": str(extra)}
+    done = subprocess.run(  # noqa: S603
+        [make, "-f", str(work / "Makefile"), "clean"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode != 0 and "cannot locate this Makefile's folder" in done.stderr
+    assert digest(work / "sample-repo") == before
+
+    double = tmp_path / "two  spaces"
+    shutil.copytree(work, double)
+    done = run_make(double, plain_path(), tmp_path / "home", tmp_path)
+    assert done.returncode != 0 and "cannot locate this Makefile's folder" in done.stderr
+    assert (double / "sample-repo").exists()
 
 
 def test_guard_unit_cases(tmp_path, capsys):
@@ -348,6 +457,14 @@ def test_guard_unit_cases(tmp_path, capsys):
     assert any("not a git repository of its own" in p for p in clean_guard.problems(linked))
     assert clean_guard.main([str(repo)]) == 1
     assert "Nothing was changed" in capsys.readouterr().err
+    git(repo, "worktree", "remove", "--force", str(linked))
+    git(repo, "branch", "-D", "other")
+    assert clean_guard.problems(repo) == []
+    git(repo, "branch", "side")
+    assert any("local branches" in p and "side" in p for p in clean_guard.problems(repo))
+    git(repo, "branch", "-D", "side")
+    git(repo, "checkout", "-q", "--detach")  # HEAD on no branch: the seed's own branch is extra
+    assert any("local branches" in p for p in clean_guard.problems(repo))
     file_path = tmp_path / "file"
     file_path.write_text("x")
     assert any("not a directory" in p for p in clean_guard.problems(file_path))

@@ -23,8 +23,8 @@ This repo is built in milestones, one pull request each:
 | m6-verify | `make verify-report` | done |
 | m7-memory | memory-correction transcript | done (transcript needs human capture) |
 | m8-approval-boundary | approval-boundary transcript | planned |
-| m9-credits | `make log-credits`, `docs/credits.md` | this PR (measurements need human capture) |
-| m10-cleanup | `make clean`, `scripts/remove_schedule.py` | this PR |
+| m9-credits | `make log-credits`, `docs/credits.md` | done (measurements need human capture) |
+| m10-cleanup | `make clean`, `scripts/remove_schedule.py` | done |
 
 ## Prerequisites
 
@@ -143,8 +143,9 @@ unverified (see the idle-hour measurement in `docs/credits.md`).
 
 `make check-captures` also gates the release on a signed-in run that shows the bot reading
 `sample-repo/` and reporting all six IDs (`docs/transcripts/bot-read-run.txt`). The docs say Reads
-allows reads without approval and that the bot's own Git working tree is not a permission boundary,
-but only a real run proves the bot reaches the repo.
+allows reads without approval and that the bot's own Git working tree is not a permission boundary.
+In the m6 run the bot read the user's own checkout (`sample-repo/` in the repo) and reported 6/6; see
+`docs/transcripts/bot-read-run.txt`.
 
 ## Schedule it daily, and run it now
 
@@ -265,8 +266,9 @@ make clean      # remove the schedule, reset sample-repo, delete the seeded file
 kirocrew stop   # stop the gateway
 ```
 
-`make clean` runs from any directory (it anchors every path to the Makefile's own directory) and
-does four things, in this order:
+`make clean` runs from any directory, and from a path that contains spaces (it anchors every path
+to the Makefile's own directory). It is one `&&` chain, so a refusing guard stops everything after it,
+even under `make -i`. It does four things, in this order:
 
 1. **Guard.** `scripts/clean_guard.py` checks before anything is touched, because the last step
    deletes `sample-repo/` for good. It refuses (exit 1, nothing changed) unless `sample-repo/` is
@@ -276,7 +278,9 @@ does four things, in this order:
    It also refuses when `git -C sample-repo worktree list` shows any worktree besides
    `sample-repo` itself, because deleting the repo would destroy that worktree and its branch. This
    covers git worktrees only: whether Crew creates a bot's own working tree as one is unverified.
-   If it refuses, move or delete the folder yourself, or remove the extra worktrees first.
+   It refuses too if `sample-repo` has any local branch besides the one HEAD is on, or any git stash,
+   because both live only in `.git/` and would be destroyed. If it refuses, move or delete the
+   folder yourself, or remove the extra worktrees, branches or stash first.
 2. **Schedule.** `scripts/remove_schedule.py` reads `kirocrew cron list`, prints what it will
    remove, and runs `kirocrew cron remove <id>` for each job whose name is exactly
    `kiro-crew-first-bot-daily` (the name this README gives the bot's schedule) or

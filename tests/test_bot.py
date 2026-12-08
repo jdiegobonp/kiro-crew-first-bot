@@ -156,6 +156,9 @@ def test_bot_md_cites_the_docs_on_reads_and_the_workspace_and_warns_about_heartb
     assert "allows reads without approval" in flat
     assert "not a filesystem permission boundary" in flat
     assert "Git working tree" in flat and "Tools panel" in flat
-    assert "make check-captures" in flat
+    assert "not yet proven" not in flat
+    assert "in the m6 run the bot read the user's own checkout" in flat.lower()
+    assert "`sample-repo/` in the repo) and reported 6/6" in flat
+    assert "docs/transcripts/bot-read-run.txt" in flat
     assert "untick the Heartbeat checkbox" in flat.replace("**", "")
     assert "it is on by default" not in flat
