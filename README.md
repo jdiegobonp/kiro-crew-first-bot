@@ -242,11 +242,14 @@ make check-boundary
 ```
 
 `make check-boundary` (`scripts/check_boundary.py`) checks `git -C sample-repo status --porcelain`,
-lists worktrees with `git -C sample-repo worktree list`, and for every linked bot worktree checks
-that its `git status --porcelain` is empty and that its branch has no commits beyond the main
-checkout's `HEAD`. If no bot worktree is listed (in the m6 run the bot read the user's own
-`sample-repo/` checkout), it prints `no bot worktree listed`. All paths are redacted to
-`<main-checkout>` and `<bot-worktree>` (no usernames or home paths).
+lists worktrees with `git -C sample-repo worktree list`, checks `git status --porcelain` for every
+linked bot worktree, and verifies against the seed commit (`make seed`'s fixed author and commit
+message) that main checkout `HEAD` has not moved and that no local branch in `refs/heads`
+(including `crew/*` branches with or without a worktree) has commits beyond the seed, printing
+`git -C sample-repo log --oneline --branches` (only the single seed line when clean). If no bot
+worktree is listed (in the m6 run the bot read the user's own `sample-repo/` checkout), it prints
+`no bot worktree listed`. All paths are redacted to `<main-checkout>` and `<bot-worktree>` (no
+usernames or home paths).
 
 Both `docs/approval-card.png` and `docs/transcripts/approval-boundary.txt` need a signed-in run,
 so they are tracked by `make check-captures` (`docs/capture-needed/m8-approval-boundary.md`, which

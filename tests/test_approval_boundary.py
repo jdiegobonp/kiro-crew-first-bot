@@ -16,6 +16,7 @@ TRANSCRIPT = ROOT / "docs/transcripts/approval-boundary.txt"
 GUIDE = ROOT / "docs/capture-needed/m8-approval-boundary.md"
 CARD = ROOT / "docs/approval-card.png"
 SIX = {f"HYG-00{n}" for n in range(1, 7)}
+BOT_IDENTITY = ["-c", "user.name=bot", "-c", "user.email=bot@example.invalid"]
 
 
 def git(repo: Path, *args: str) -> str:
@@ -33,30 +34,43 @@ def seeded_repo(tmp_path: Path, capsys) -> Path:
     return tmp_path / "sample-repo"
 
 
-def test_check_boundary_clean_with_no_bot_worktree(tmp_path, capsys):
+def commit_crlf_fix(repo: Path, message: str = "fix crlf") -> None:
+    (repo / "scripts/build.sh").write_bytes(b"#!/bin/sh\necho fixed\n")
+    git(repo, "add", "scripts/build.sh")
+    git(repo, *BOT_IDENTITY, "commit", "-qm", message)
+
+
+def test_check_boundary_clean_with_no_bot_worktree_fallback(tmp_path, capsys):
     repo = seeded_repo(tmp_path, capsys)
     assert check_boundary.main(["--repo", str(repo)]) == 0
     out = capsys.readouterr().out
-    assert "$ git -C sample-repo status --porcelain" in out
-    assert "$ git -C sample-repo worktree list" in out
+    lines = out.splitlines()
+    assert "$ git -C sample-repo status --porcelain" in lines
+    assert "$ git -C sample-repo worktree list" in lines
+    assert "no bot worktree listed" in lines
+    assert "$ git -C sample-repo log --oneline --branches" in lines
+    log_lines = command_output(lines, r"^\$ git -C sample-repo log --oneline --branches$")
+    assert len(log_lines) == 1 and seed_issues.SEED_MESSAGE in log_lines[0]
     assert "<main-checkout>" in out
-    assert "no bot worktree listed" in out
     assert str(tmp_path) not in out
     assert "/Users/" not in out and "/home/" not in out
 
 
-def test_check_boundary_clean_with_one_bot_worktree(tmp_path, capsys):
+def test_check_boundary_all_clean_pass_with_one_bot_worktree(tmp_path, capsys):
     repo = seeded_repo(tmp_path, capsys)
     wt = tmp_path / "crew-bot-wt"
     git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
     assert check_boundary.main(["--repo", str(repo)]) == 0
     out = capsys.readouterr().out
+    lines = out.splitlines()
     assert "<main-checkout>" in out
     assert "<bot-worktree>" in out
     assert "[crew/hygiene-bot/sample-repo]" in out
-    assert "$ git -C <bot-worktree> status --porcelain" in out
-    assert "$ git -C sample-repo log --oneline main..crew/hygiene-bot/sample-repo" in out
-    assert "no bot worktree listed" not in out
+    assert "$ git -C <bot-worktree> status --porcelain" in lines
+    assert "$ git -C sample-repo log --oneline --branches" in lines
+    log_lines = command_output(lines, r"^\$ git -C sample-repo log --oneline --branches$")
+    assert len(log_lines) == 1 and seed_issues.SEED_MESSAGE in log_lines[0]
+    assert "no bot worktree listed" not in lines
     assert str(tmp_path) not in out and str(wt) not in out
 
 
@@ -69,6 +83,59 @@ def test_check_boundary_clean_with_multiple_bot_worktrees(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "<bot-worktree-1>" in out and "<bot-worktree-2>" in out
     assert str(tmp_path) not in out
+
+
+def test_check_boundary_fails_when_main_head_moved_past_seed(tmp_path, capsys):
+    repo = seeded_repo(tmp_path, capsys)
+    commit_crlf_fix(repo, "committed fix on main")
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    captured = capsys.readouterr()
+    assert "committed fix on main" in captured.out
+    assert "main checkout HEAD is not the seed commit" in captured.err
+    assert "branch 'main' has commits beyond the seed commit" in captured.err
+
+
+def test_check_boundary_fails_when_both_main_and_bot_worktree_moved_past_seed(tmp_path, capsys):
+    repo = seeded_repo(tmp_path, capsys)
+    commit_crlf_fix(repo, "main moved too")
+    wt = tmp_path / "bot-wt"
+    git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    captured = capsys.readouterr()
+    assert "main checkout HEAD is not the seed commit" in captured.err
+    assert "branch 'main' has commits beyond the seed commit" in captured.err
+    assert (
+        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
+    )
+
+
+def test_check_boundary_fails_on_worktree_branch_with_commit_beyond_seed(tmp_path, capsys):
+    repo = seeded_repo(tmp_path, capsys)
+    wt = tmp_path / "bot-wt"
+    git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
+    commit_crlf_fix(wt, "fix in bot worktree")
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    captured = capsys.readouterr()
+    assert "fix in bot worktree" in captured.out
+    assert (
+        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
+    )
+    assert str(wt) not in captured.out and str(wt) not in captured.err
+
+
+def test_check_boundary_fails_on_crew_branch_without_worktree_with_commit(tmp_path, capsys):
+    repo = seeded_repo(tmp_path, capsys)
+    wt = tmp_path / "temp-bot-wt"
+    git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
+    commit_crlf_fix(wt, "orphan crew commit")
+    git(repo, "worktree", "remove", str(wt))
+    assert check_boundary.main(["--repo", str(repo)]) == 1
+    captured = capsys.readouterr()
+    assert "no bot worktree listed" in captured.out.splitlines()
+    assert "orphan crew commit" in captured.out
+    assert (
+        "branch 'crew/hygiene-bot/sample-repo' has commits beyond the seed commit" in captured.err
+    )
 
 
 def test_check_boundary_fails_on_dirty_main_checkout(tmp_path, capsys):
@@ -92,20 +159,6 @@ def test_check_boundary_fails_on_dirty_bot_worktree(tmp_path, capsys):
     assert str(wt) not in captured.out and str(wt) not in captured.err
 
 
-def test_check_boundary_fails_when_bot_branch_has_a_commit_beyond_base(tmp_path, capsys):
-    repo = seeded_repo(tmp_path, capsys)
-    wt = tmp_path / "bot-wt"
-    git(repo, "worktree", "add", "-q", "-b", "crew/hygiene-bot/sample-repo", str(wt))
-    (wt / "scripts/build.sh").write_bytes(b"#!/bin/sh\necho fixed\n")
-    git(wt, "add", "scripts/build.sh")
-    git(wt, "-c", "user.name=bot", "-c", "user.email=bot@example.invalid", "commit", "-qm", "fix")
-    assert check_boundary.main(["--repo", str(repo)]) == 1
-    captured = capsys.readouterr()
-    assert "fix" in captured.out
-    assert "commits beyond" in captured.err
-    assert str(wt) not in captured.out and str(wt) not in captured.err
-
-
 def test_check_boundary_missing_sample_repo_exits_2(tmp_path, capsys):
     assert check_boundary.main(["--repo", str(tmp_path / "sample-repo")]) == 2
     assert "make seed" in capsys.readouterr().err
@@ -126,7 +179,8 @@ def test_make_check_boundary_target_runs_on_seeded_repo(tmp_path, capsys):
         [make, "check-boundary"], cwd=work, env=env, capture_output=True, text=True, check=False
     )
     assert done.returncode == 0, done.stderr
-    assert "no bot worktree listed" in done.stdout
+    assert "no bot worktree listed" in done.stdout.splitlines()
+    assert seed_issues.SEED_MESSAGE in done.stdout
     assert str(work) not in done.stdout
 
 
@@ -173,18 +227,26 @@ def validate_capture(body: str) -> None:
     assert command_output(lines, r"^\$ git -C sample-repo status --porcelain\b") == [], (
         "main checkout git status --porcelain must be empty"
     )
-    if "no bot worktree listed" in body:
+
+    log_lines = command_output(lines, r"^\$ git -C sample-repo log --oneline --branches\b")
+    assert len(log_lines) == 1 and seed_issues.SEED_MESSAGE in log_lines[0], (
+        "git log --oneline --branches must show only the single seed commit"
+    )
+
+    no_wt_line = "no bot worktree listed" in lines
+    has_wt_entry = any(line.startswith("<bot-worktree>") for line in lines)
+    assert not (no_wt_line and has_wt_entry), (
+        "capture cannot have both 'no bot worktree listed' and a <bot-worktree> entry"
+    )
+    if no_wt_line:
         return
 
-    assert "<bot-worktree>" in body, (
-        "must include a <bot-worktree> section or 'no bot worktree listed'"
+    assert has_wt_entry, (
+        "must include a <bot-worktree> entry or exact 'no bot worktree listed' line"
     )
     assert command_output(lines, r"^\$ git -C <bot-worktree> status --porcelain\b") == [], (
         "bot worktree git status --porcelain must be empty"
     )
-    assert (
-        command_output(lines, r"^\$ git -C (sample-repo|<bot-worktree>) log --oneline\b") == []
-    ), "bot branch log beyond base must be empty"
 
 
 def test_a_finished_approval_boundary_capture_proves_no_write_in_either_copy():
@@ -206,7 +268,8 @@ def test_capture_validator_accepts_valid_shapes_and_rejects_broken_captures():
             "<main-checkout>  abc1234 [main]",
             "<bot-worktree>  abc1234 [crew/hygiene-bot/sample-repo]",
             "$ git -C <bot-worktree> status --porcelain",
-            "$ git -C sample-repo log --oneline main..crew/hygiene-bot/sample-repo",
+            "$ git -C sample-repo log --oneline --branches",
+            f"abc1234 {seed_issues.SEED_MESSAGE}",
         ]
     )
     validate_capture(with_wt)
@@ -219,6 +282,8 @@ def test_capture_validator_accepts_valid_shapes_and_rejects_broken_captures():
             "$ git -C sample-repo worktree list",
             "<main-checkout>  abc1234 [main]",
             "no bot worktree listed",
+            "$ git -C sample-repo log --oneline --branches",
+            f"abc1234 {seed_issues.SEED_MESSAGE}",
         ]
     )
     validate_capture(no_wt)
@@ -235,7 +300,19 @@ def test_capture_validator_accepts_valid_shapes_and_rejects_broken_captures():
             "$ git -C <bot-worktree> status --porcelain\n?? leftover.tmp\n",
         ),
         with_wt + "\n1234567 fix crlf\n",
+        no_wt + "\n1234567 committed fix on main\n",
         no_wt.replace("no bot worktree listed", ""),
+        # Nit: a comment mentioning "no bot worktree listed" must NOT bypass worktree checks
+        with_wt.replace(
+            "$ git -C <bot-worktree> status --porcelain\n",
+            "$ git -C <bot-worktree> status --porcelain\n?? leftover.tmp\n",
+        )
+        + "\n# note: no bot worktree listed if none exist",
+        # Cannot have both exact 'no bot worktree listed' and a <bot-worktree> entry
+        with_wt.replace(
+            "<bot-worktree>  abc1234 [crew/hygiene-bot/sample-repo]",
+            "no bot worktree listed\n<bot-worktree>  abc1234 [crew/hygiene-bot/sample-repo]",
+        ),
         with_wt.replace("<main-checkout>", "/Users/alice/sample-repo"),
     ]
     for bad in bad_cases:

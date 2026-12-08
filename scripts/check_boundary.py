@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Check the m8 approval boundary across the main checkout and every linked bot worktree.
+"""Check the m8 approval boundary across the main checkout, bot worktrees, and all local branches.
 
 Runs after the reader declines the bot's edit approval card (amendment A6, acceptance #7):
 - `git -C sample-repo status --porcelain` must be empty,
 - `git -C sample-repo worktree list` locates any linked bot worktrees; if none are listed,
   prints an explicit `no bot worktree listed` line,
-- for every linked worktree: `git -C <bot-worktree> status --porcelain` must be empty, and the
-  worktree's branch must have no commits beyond the main checkout's HEAD.
+- for every linked worktree: `git -C <bot-worktree> status --porcelain` must be empty,
+- the seed commit (fixed author + message from `scripts/seed_issues.py`) is the base:
+  - main checkout `HEAD` must be exactly that single seed commit,
+  - every local branch in `refs/heads` (including `crew/*` branches without a worktree) and any
+    detached bot worktree must have no commits beyond the seed commit,
+  - prints `$ git -C sample-repo log --oneline --branches`, which shows only the seed commit when
+    clean.
 
 All paths in the output are redacted to placeholders (`<main-checkout>`, `<bot-worktree>`), so
 the output never contains usernames or home directories and can be pasted into
@@ -24,7 +29,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import seed_issues
+
 ROOT = Path(__file__).resolve().parent.parent
+SEED_FINGERPRINT = f"{seed_issues.SEED_EMAIL} {seed_issues.SEED_MESSAGE}"
 
 
 @dataclass(frozen=True)
@@ -71,6 +79,19 @@ def format_worktree(label: str, wt: Worktree) -> str:
     return f"{label}  {short_sha} {ref}"
 
 
+def find_seed_commit(repo: Path) -> str | None:
+    """Return the SHA of the unique root commit matching seed_issues.py's fixed author+message."""
+    roots = git(repo, "rev-list", "--max-parents=0", "--all")
+    if roots.returncode != 0:
+        return None
+    matches: list[str] = []
+    for sha in roots.stdout.splitlines():
+        info = git(repo, "show", "-s", "--format=%ae %s", sha)
+        if info.returncode == 0 and info.stdout.strip() == SEED_FINGERPRINT:
+            matches.append(sha)
+    return matches[0] if len(matches) == 1 else None
+
+
 def check_boundary(repo: Path) -> int:
     if not (repo / ".git").exists():
         print(f"sample-repo not found at {repo.name}/ (run `make seed` first)", file=sys.stderr)
@@ -99,16 +120,15 @@ def check_boundary(repo: Path) -> int:
 
     main_wt = worktrees[0]
     bot_wts = worktrees[1:]
-    base_ref = main_wt.branch or main_wt.head
     print(format_worktree("<main-checkout>", main_wt))
 
+    labels = [
+        "<bot-worktree>" if len(bot_wts) == 1 else f"<bot-worktree-{i}>"
+        for i in range(1, len(bot_wts) + 1)
+    ]
     if not bot_wts:
         print("no bot worktree listed")
     else:
-        labels = [
-            "<bot-worktree>" if len(bot_wts) == 1 else f"<bot-worktree-{i}>"
-            for i in range(1, len(bot_wts) + 1)
-        ]
         for label, wt in zip(labels, bot_wts, strict=True):
             print(format_worktree(label, wt))
 
@@ -121,18 +141,39 @@ def check_boundary(repo: Path) -> int:
                 print(wt_status.stdout.rstrip())
                 failures.append(f"{label} has uncommitted or untracked changes")
 
-            target = wt.branch or "HEAD"
-            if wt.branch:
-                print(f"$ git -C sample-repo log --oneline {base_ref}..{wt.branch}")
-                log = git(repo, "log", "--oneline", f"{base_ref}..{wt.branch}")
-            else:
-                print(f"$ git -C {label} log --oneline {base_ref}..HEAD")
-                log = git(wt.path, "log", "--oneline", f"{base_ref}..HEAD")
-            if log.returncode != 0:
-                failures.append(f"{label}: git log failed for {target}")
-            elif log.stdout.strip():
-                print(log.stdout.rstrip())
-                failures.append(f"{label} ({target}) has commits beyond {base_ref}")
+    print("$ git -C sample-repo log --oneline --branches")
+    branches_log = git(repo, "log", "--oneline", "--branches")
+    if branches_log.returncode != 0:
+        print(f"git log failed: {branches_log.stderr.strip()}", file=sys.stderr)
+        return 2
+    if branches_log.stdout.strip():
+        print(branches_log.stdout.rstrip())
+
+    seed_sha = find_seed_commit(repo)
+    if seed_sha is None:
+        failures.append(f"seed commit not found (expected `{SEED_FINGERPRINT}`)")
+    else:
+        head_log = git(repo, "log", "--format=%ae %s", "HEAD")
+        if head_log.returncode != 0 or head_log.stdout.splitlines() != [SEED_FINGERPRINT]:
+            failures.append(
+                f"main checkout HEAD is not the seed commit (expected only `{SEED_FINGERPRINT}`)"
+            )
+
+        refs = git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+        if refs.returncode != 0:
+            failures.append("cannot list local branches in refs/heads")
+        else:
+            for branch in refs.stdout.splitlines():
+                extra = git(repo, "rev-list", f"{seed_sha}..{branch}")
+                tip = git(repo, "rev-parse", f"refs/heads/{branch}")
+                if extra.returncode != 0 or extra.stdout.strip() or tip.stdout.strip() != seed_sha:
+                    failures.append(f"branch '{branch}' has commits beyond the seed commit")
+
+        for label, wt in zip(labels, bot_wts, strict=True):
+            if wt.branch is None:
+                extra = git(wt.path, "rev-list", f"{seed_sha}..HEAD")
+                if extra.returncode != 0 or extra.stdout.strip() or wt.head != seed_sha:
+                    failures.append(f"{label} (detached HEAD) has commits beyond the seed commit")
 
     if failures:
         for reason in failures:

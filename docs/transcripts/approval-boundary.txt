@@ -10,7 +10,8 @@ $ git -C sample-repo worktree list
 <main-checkout>  <sha> [main]
 <bot-worktree>  <sha> [crew/<bot>/<repo>]
 $ git -C <bot-worktree> status --porcelain
-$ git -C sample-repo log --oneline main..crew/<bot>/<repo>
+$ git -C sample-repo log --oneline --branches
+<sha> seed: sample repo with six planted hygiene issues
 # If `git -C sample-repo worktree list` shows only <main-checkout>, replace the worktree
 # lines above with `no bot worktree listed` (make check-boundary prints that automatically).
 # endregion snippet:approval-boundary-git-status

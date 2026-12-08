@@ -37,11 +37,14 @@ make check-captures
 
 - `git -C sample-repo status --porcelain` (must be empty)
 - `git -C sample-repo worktree list`
-- If any bot worktree is listed: `git -C <bot-worktree> status --porcelain` (must be empty) and
-  `git -C sample-repo log --oneline <base>..<bot-branch>` (must be empty)
+- If any bot worktree is listed: `git -C <bot-worktree> status --porcelain` (must be empty)
 - If no bot worktree is listed (as seen in the m6 run, where the bot read the user's own
   `sample-repo/` checkout): prints `no bot worktree listed`, and the declined card plus the clean
   main checkout are the evidence.
+- `git -C sample-repo log --oneline --branches` (must show only the single seed commit from
+  `make seed`): verifies that main checkout `HEAD` is still the seed commit and that every local
+  branch in `refs/heads` (including any `crew/*` branch with or without a worktree) has no commits
+  beyond the seed commit.
 
 ## VERIFY notes (A6, V1–V7)
 
