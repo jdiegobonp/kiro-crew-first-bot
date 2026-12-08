@@ -400,6 +400,50 @@ def test_make_clean_refuses_a_stash_and_leaves_files_untouched(tmp_path, capsys)
     assert run_make(work, plain_path(), tmp_path / "home").returncode == 0
 
 
+def seeded_for_root_tests(tmp_path, capsys):
+    work = project_copy(tmp_path)
+    capsys.readouterr()
+    (work / "sample-repo/README.md").write_text("uncommitted\n")
+    return work, digest(work / "sample-repo")
+
+
+def test_make_clean_refuses_when_root_is_empty_or_has_no_makefile(tmp_path, capsys):
+    work, before = seeded_for_root_tests(tmp_path, capsys)
+    elsewhere = tmp_path / "no makefile here"
+    elsewhere.mkdir()
+    for root in ("", str(elsewhere), str(tmp_path / "missing")):
+        done = run_make(work, plain_path(), tmp_path / "home", None, f"ROOT={root}")
+        assert done.returncode != 0, root
+        assert "cannot locate this Makefile's folder" in done.stderr, root
+        assert digest(work / "sample-repo") == before, root
+        assert (work / "expected-issues.json").exists(), root
+
+
+def test_make_clean_refuses_with_a_message_when_root_cannot_be_resolved(tmp_path, capsys):
+    work, before = seeded_for_root_tests(tmp_path, capsys)
+    extra = tmp_path / "extra.mk"
+    extra.write_text("# extra makefile\n")
+    make = shutil.which("make")
+    assert make
+    env = {"PATH": plain_path(), "HOME": str(tmp_path / "home"), "MAKEFILES": str(extra)}
+    done = subprocess.run(  # noqa: S603
+        [make, "-f", str(work / "Makefile"), "clean"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode != 0 and "cannot locate this Makefile's folder" in done.stderr
+    assert digest(work / "sample-repo") == before
+
+    double = tmp_path / "two  spaces"
+    shutil.copytree(work, double)
+    done = run_make(double, plain_path(), tmp_path / "home", tmp_path)
+    assert done.returncode != 0 and "cannot locate this Makefile's folder" in done.stderr
+    assert (double / "sample-repo").exists()
+
+
 def test_guard_unit_cases(tmp_path, capsys):
     work = project_copy(tmp_path)
     capsys.readouterr()

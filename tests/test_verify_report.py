@@ -245,23 +245,53 @@ def test_check_captures_lists_the_verify_transcript_while_it_is_a_placeholder(tm
     assert transcript not in {rel for _m, rel, _g in check_captures.missing(tmp_path)}
 
 
-def test_the_transcript_is_in_real_order_and_names_the_target_not_a_makefile_line():
+def make_version_line():
+    import subprocess
+
+    out = subprocess.run(  # noqa: S603, S607
+        ["bash", "-c", "make --version | head -1"], capture_output=True, text=True, check=False
+    )
+    return out.stdout.strip()
+
+
+def make_major(line):
     import re
 
-    body = "\n".join(
-        region_lines(TRANSCRIPT.read_text(encoding="utf-8"), "verify-report-pass-fail")
-    )
-    assert not re.search(r"Makefile:\d+", TRANSCRIPT.read_text(encoding="utf-8"))
-    assert body.index("missing: HYG-004") < body.index("make: *** [verify-report] Error 1")
-    assert body.index("make: *** [verify-report] Error 1") < body.index("exit 2")
+    found = re.search(r"(\d+)\.\d+", line)
+    return int(found.group(1)) if found else None
+
+
+def test_the_transcript_is_in_real_order_records_the_make_version_and_is_unedited():
+    text = TRANSCRIPT.read_text(encoding="utf-8")
+    body = "\n".join(region_lines(text, "verify-report-pass-fail"))
+    assert body.splitlines()[:2] == ["$ make --version | head -1", body.splitlines()[1]]
+    assert body.splitlines()[1].startswith("GNU Make ")
+    error = "make: *** [Makefile:"
+    assert body.index("missing: HYG-004") < body.index(error) < body.index("exit 2")
+    assert "only edit" not in text and "[verify-report]" not in text
 
 
 def test_regenerating_the_transcript_with_the_script_reproduces_the_committed_file(
     tmp_path, capsys
 ):
+    """Byte for byte, so a Makefile edit that shifts the error line fails until it is re-run.
+
+    The make error format depends on the make major version (3.81 prints no line number), so a
+    different major version skips locally. In CI it must run: there it fails instead of skipping.
+    """
+    import os
     import shutil
 
     import capture_verify_report
+
+    committed = TRANSCRIPT.read_text(encoding="utf-8")
+    recorded = next(ln for ln in committed.splitlines() if ln.startswith("GNU Make "))
+    local = make_version_line()
+    if make_major(local) != make_major(recorded):
+        reason = f"transcript recorded {recorded!r}; local make is {local!r} (different major)"
+        if os.environ.get("CI"):
+            pytest.fail(reason + ": CI must run this comparison")
+        pytest.skip(reason)
 
     root = tmp_path / "proj"
     (root / "scripts").mkdir(parents=True)
@@ -274,4 +304,6 @@ def test_regenerating_the_transcript_with_the_script_reproduces_the_committed_fi
     capsys.readouterr()
     out = tmp_path / "regenerated.txt"
     assert capture_verify_report.main(["--root", str(root), "--out", str(out)]) == 0
-    assert out.read_text(encoding="utf-8") == TRANSCRIPT.read_text(encoding="utf-8")
+    regenerated = out.read_text(encoding="utf-8")
+    # Only the minor/patch part of the recorded version may differ (4.3 vs 4.4.1).
+    assert regenerated.replace(local, recorded, 1) == committed

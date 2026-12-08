@@ -3,7 +3,8 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 PORT ?= $(or $(KIROCREW_PORT),5476)
-# $(MAKEFILE_LIST) is just this file here, so $(strip ...) keeps a path with spaces whole.
+# $(MAKEFILE_LIST) is just this file here, so $(strip ...) keeps a path with single spaces whole.
+# With extra makefiles (MAKEFILES, -f twice) or a double space ROOT does not resolve: clean refuses.
 ROOT := $(shell cd "$$(dirname "$(strip $(MAKEFILE_LIST))")" && pwd)
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
@@ -63,7 +64,9 @@ check-credits-log: ## credits-log.csv rows must match runs.log, every credits va
 # region snippet:make-clean-target
 # One && chain on one line: a refusing guard stops everything after it, even under `make -i`.
 clean: ## Remove the schedule, reset sample-repo, delete the seeded files
-	@cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py \
+	@{ [ -n "$(ROOT)" ] && [ -f "$(ROOT)/Makefile" ] && [ -f "$(ROOT)/scripts/clean_guard.py" ] \
+	  || { echo "make clean: cannot locate this Makefile's folder (ROOT='$(ROOT)')" >&2; exit 1; }; } \
+	  && cd "$(ROOT)" && $(PYTHON) scripts/clean_guard.py \
 	  && $(PYTHON) scripts/remove_schedule.py \
 	  && { [ ! -d sample-repo/.git ] || { git -C sample-repo checkout -- . && git -C sample-repo clean -fd; }; } \
 	  && rm -rf sample-repo expected-issues.json
