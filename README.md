@@ -149,16 +149,29 @@ In the m6 run the bot read the user's own checkout (`sample-repo/` in the repo) 
 
 ## Schedule it daily, and run it now
 
+**Prerequisite:** run `make install-skill` before creating the schedule so `repo-hygiene` is in
+Crew's installed skill set.
+
 In the dashboard open the bot's Profile card, Schedules, New schedule. Give it a name
-(`kiro-crew-first-bot-daily`), the prompt ("Run the repo-hygiene checklist on sample-repo and report the
-findings"), a time of **07:00**, and set the timezone explicitly: **America/Bogota**. Confirm the
-selected agent is your bot. An explicit zone means "07:00 America/Bogota" stays the same moment
-through daylight-saving changes and travel; a schedule tied to the machine's clock does not.
-Capture the schedule row as `docs/schedule-row.png` (it needs a signed-in Crew).
+(`kiro-crew-first-bot-daily`), a time of **07:00**, an explicit timezone of **America/Bogota**, and
+this prompt (replace `<abs-path>` with the absolute path to your repo, never a relative path):
+
+> Load and follow skills/repo-hygiene/SKILL.md. Run the repo-hygiene checklist on `<abs-path>/sample-repo` and report the findings.
+
+In the real 12:29 run (triggered by hand, `docs/run-usage-footer.png`), `make install-skill` had
+not been run yet (it was first run at 12:33), so the bot reported "The skill is not in the
+installed set" and had to search for it; the 6/6 result came from the explicit prompt. Keeping
+`Load and follow skills/repo-hygiene/SKILL.md` in the prompt is belt-and-braces — the installed
+skill + prompt combination is not yet tested on a run. Confirm the selected agent is your bot. An
+explicit zone means "07:00 America/Bogota" stays the same moment through daylight-saving changes
+and travel; a schedule tied to the machine's clock does not. Capture the schedule row as
+`docs/schedule-row.png` (it needs a signed-in Crew).
 
 Do not wait a day to test it. **Run now** on the Schedule page fires it immediately, and the run
-row shows a usage footer with elapsed time, credits and model. From a terminal, if the bot's
-schedule is listed:
+row shows a usage footer with elapsed time, credits and model (`docs/run-usage-footer.png` shows
+the real 12:29 run triggered by hand: `auto · 1.02 credits · 1m 4s`, all six findings; Kiro titles
+every schedule run `Cron Job Result`, even when started by hand — see `docs/credits.md`). From a
+terminal, if the bot's schedule is listed:
 
 ```bash
 # region snippet:schedule-manual-trigger
@@ -168,6 +181,14 @@ kirocrew cron trigger <job_id>     # fire it now
 # Never add --approval-mode auto: it would skip the approval boundary.
 # endregion snippet:schedule-manual-trigger
 ```
+
+Notes from real runs:
+
+- Recreating a schedule assigns a new `<job_id>`, so re-run `kirocrew cron list` before triggering.
+- `kirocrew cron trigger <job_id>` returns `409` while a run is already **Waiting** in its start
+  window.
+- `kirocrew cron list` also shows goal-created `Weekly report` and `Monthly review` jobs alongside
+  your own schedule.
 
 `kirocrew cron history <job_id>` lists past runs. Nothing in this repo uses `--approval-mode auto`
 (a test enforces it), and the Heartbeat stays off. The daily schedule and Run now are the wake-ups

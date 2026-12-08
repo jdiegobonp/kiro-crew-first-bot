@@ -7,20 +7,63 @@ bot. So this repo measures it. Nothing below is an estimate presented as a measu
 
 ## Measured numbers
 
-NEEDS HUMAN CAPTURE (m9-credits): not measured. It needs a signed-in Kiro Crew with a Free-tier
-account and at least three real bot runs (at least one scheduled, at least one manual). Nothing
-here is made up. Steps: `docs/capture-needed/m9-credits.md`. Replace this section with the output
-of `python3 scripts/log_credits.py --summary` and the fields below, and remove this paragraph.
+Four manual runs were captured on 2026-12-08 (Bogotá, `-05:00`) on Kiro Free using model `auto`,
+logged in `credits-log.csv` and `runs.log` (`make check-credits-log` passes: 4 runs). Timestamps
+in `credits-log.csv` (`:00Z`) are at **minute precision, from each run's usage-footer clock**
+rather than exact second-level start times.
+
+**Why the captures say "Cron Job Result" while `credits-log.csv` logs `manual`:** Kiro labels every
+run of a schedule `Cron Job Result` (`Kind: Cron Job (<job_id>)`), including runs started by hand
+with **Run now** or `kirocrew cron trigger <job_id>`. All four runs below were fired by hand on the
+recreated `kiro-crew-first-bot-daily` schedule — none was time-triggered — so every row is logged
+as `trigger=manual`. The earlier scheduled occurrence was cancelled and cost `0` credits (not
+counted as a completed run).
+
+| Time (Bogotá, -05:00) | UTC (`credits-log.csv`) | Trigger | Model | Credits | Duration | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 12:24 | `2026-12-08T17:24:00Z` | manual | `auto` | `0.81` | 44s | `usage-footer` |
+| 2026-12-08 12:25 | `2026-12-08T17:25:00Z` | manual | `auto` | `0.45` | 10s | `usage-footer` |
+| 2026-12-08 12:26 | `2026-12-08T17:26:00Z` | manual | `auto` | `0.42` | 14s | `usage-footer` |
+| 2026-12-08 12:29 | `2026-12-08T17:29:00Z` | manual | `auto` | `1.02` | 1m 4s | `usage-footer` |
+
+Real `kirocrew usage` cross-check captured at `2026-12-08 12:40 -05:00` (after the 4 manual runs).
+For `2026-12-08` it shows **2.70 credits across 4 turns**, matching the footer sum
+`0.81 + 0.45 + 0.42 + 1.02 = 2.70`:
+
+```text
+$ kirocrew usage   # 2026-12-08 12:40 -05:00, after the 4 manual runs
+Usage 2026-12-02 .. 2026-12-08 (7 days, by day)
+Day         Credits  Turns
+2026-12-02     0.00      0
+2026-12-03     0.00      0
+2026-12-04     0.00      0
+2026-12-05     0.00      0
+2026-12-06     0.00      0
+2026-12-07    14.11     31
+2026-12-08     2.70      4
+TOTAL         16.81     35
+```
+
+**m8 approval-boundary chat (not a scheduled run):** a later `kirocrew usage` reading at
+`2026-12-08 12:51 -05:00` showed **4.03 credits across 9 turns** for `2026-12-08`, against
+**2.70 credits / 4 turns** at `12:40 -05:00` — a difference of **1.33 credits over 5 turns** for
+the m8 approval-boundary chat. Because that was an interactive chat rather than a scheduled or
+manual cron run, it is not added to `credits-log.csv` (whose schema covers `manual` / `scheduled`
+runs, not chat turns).
+
+NEEDS HUMAN CAPTURE (m9-credits): partial. The 4 manual runs and the m8 chat delta above are real,
+but a real **time-triggered scheduled** run and the **idle-hour measurement** (not measured yet;
+the idle hour restarts after m7) are still to come. Steps: `docs/capture-needed/m9-credits.md`.
 
 | Field | Value |
 | --- | --- |
-| Runs logged (scheduled / manual) | `<n> (<s> / <m>)` |
-| Model | `<model shown in the usage footer>` |
-| Average credits per run | `<from --summary>` |
-| Credits used over an idle hour, no runs (Settings > Overview > Usage before and after) | `<before / after>` |
-| Runs per 50-credit month | `<from --summary>` |
-| Recommended fallback | `<model pin, weekly, manual only, or zero-token job>` |
-| If runs failed or credits ran out | `<say so here instead of the numbers>` |
+| Manual runs logged (2026-12-08) | `4` (`0.81`, `0.45`, `0.42`, `1.02`; cancelled run: `0` credits) |
+| Model | `auto` |
+| Average credits per manual run (`--summary`) | `0.675` (`2.70` total / `4` runs; ~`74` runs per 50-credit month on manual runs alone) |
+| m8 approval-boundary chat (2026-12-08, `12:40` -> `12:51 -05:00`) | `1.33` credits over `5` turns (`2.70` / `4` turns -> `4.03` / `9` turns; chat only, not in `credits-log.csv`) |
+| Scheduled run (`TRIGGER=scheduled`) | `NEEDS HUMAN CAPTURE (<scheduled run credits and duration>)` |
+| Credits used over an idle hour, no runs (restarts after m7) | `NEEDS HUMAN CAPTURE (<before / after reading across 1h idle>)` |
+| Recommended fallback | `<model pin, weekly, manual only, or zero-token job — after scheduled + idle capture>` |
 
 ## Idle wake-ups
 

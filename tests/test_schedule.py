@@ -69,7 +69,37 @@ def test_m5_screenshots_are_tracked_until_a_human_adds_them():
     import check_captures
 
     todo = {rel for milestone, rel, _ in check_captures.missing(ROOT) if milestone == "m5-schedule"}
-    present = {
-        p for p in ("docs/schedule-row.png", "docs/run-usage-footer.png") if (ROOT / p).exists()
-    }
-    assert todo == {"docs/schedule-row.png", "docs/run-usage-footer.png"} - present
+    assert todo == {"docs/schedule-row.png"}
+
+
+def test_run_usage_footer_png_is_the_unmodified_capture():
+    import hashlib
+    import struct
+
+    data = (ROOT / "docs/run-usage-footer.png").read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", data[16:24])
+    assert (width, height) == (879, 458)
+    assert (
+        hashlib.sha256(data).hexdigest()
+        == "7410b1697171c967cc7ec514bb78b11346e52269959833c4b16490d0876b65fd"
+    )
+
+
+def test_schedule_prompt_uses_abs_path_placeholder_and_skill_instruction():
+    for rel in ("README.md", "bot/BOT.md"):
+        text = " ".join((ROOT / rel).read_text(encoding="utf-8").split())
+        assert "<abs-path>/sample-repo" in text
+        assert "Load and follow skills/repo-hygiene/SKILL.md" in text
+        assert "make install-skill" in text
+        assert "explicit prompt" in text
+        assert "not yet tested on a run" in text
+        assert "the real cron run" not in text.lower()
+        assert "/Users/" not in text and "/home/" not in text
+
+
+def test_readme_documents_real_cron_gotchas():
+    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert "Recreating a schedule" in readme
+    assert "409" in readme and "Waiting" in readme
+    assert "Weekly report" in readme and "Monthly review" in readme
