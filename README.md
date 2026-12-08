@@ -149,23 +149,29 @@ In the m6 run the bot read the user's own checkout (`sample-repo/` in the repo) 
 
 ## Schedule it daily, and run it now
 
+**Prerequisite:** run `make install-skill` before creating the schedule so `repo-hygiene` is in
+Crew's installed skill set.
+
 In the dashboard open the bot's Profile card, Schedules, New schedule. Give it a name
 (`kiro-crew-first-bot-daily`), a time of **07:00**, an explicit timezone of **America/Bogota**, and
 this prompt (replace `<abs-path>` with the absolute path to your repo, never a relative path):
 
 > Load and follow skills/repo-hygiene/SKILL.md. Run the repo-hygiene checklist on `<abs-path>/sample-repo` and report the findings.
 
-Include `Load and follow skills/repo-hygiene/SKILL.md` in the prompt: in the real cron run
-(`docs/run-usage-footer.png`), the bot first reported "The skill is not in the installed set" and
-had to search for it before finding all six issues. Confirm the selected agent is your bot. An
+In the real 12:29 run (triggered by hand, `docs/run-usage-footer.png`), `make install-skill` had
+not been run yet (it was first run at 12:33), so the bot reported "The skill is not in the
+installed set" and had to search for it; the 6/6 result came from the explicit prompt. Keeping
+`Load and follow skills/repo-hygiene/SKILL.md` in the prompt is belt-and-braces — the installed
+skill + prompt combination is not yet tested on a run. Confirm the selected agent is your bot. An
 explicit zone means "07:00 America/Bogota" stays the same moment through daylight-saving changes
 and travel; a schedule tied to the machine's clock does not. Capture the schedule row as
 `docs/schedule-row.png` (it needs a signed-in Crew).
 
 Do not wait a day to test it. **Run now** on the Schedule page fires it immediately, and the run
 row shows a usage footer with elapsed time, credits and model (`docs/run-usage-footer.png` shows
-the real `12:29` run: `auto · 1.02 credits · 1m 4s`, all six findings). From a terminal, if the
-bot's schedule is listed:
+the real 12:29 run triggered by hand: `auto · 1.02 credits · 1m 4s`, all six findings; Kiro titles
+every schedule run `Cron Job Result`, even when started by hand — see `docs/credits.md`). From a
+terminal, if the bot's schedule is listed:
 
 ```bash
 # region snippet:schedule-manual-trigger

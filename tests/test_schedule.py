@@ -88,9 +88,13 @@ def test_run_usage_footer_png_is_the_unmodified_capture():
 
 def test_schedule_prompt_uses_abs_path_placeholder_and_skill_instruction():
     for rel in ("README.md", "bot/BOT.md"):
-        text = (ROOT / rel).read_text(encoding="utf-8")
+        text = " ".join((ROOT / rel).read_text(encoding="utf-8").split())
         assert "<abs-path>/sample-repo" in text
         assert "Load and follow skills/repo-hygiene/SKILL.md" in text
+        assert "make install-skill" in text
+        assert "explicit prompt" in text
+        assert "not yet tested on a run" in text
+        assert "the real cron run" not in text.lower()
         assert "/Users/" not in text and "/home/" not in text
 
 

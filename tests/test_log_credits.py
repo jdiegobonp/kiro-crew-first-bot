@@ -143,6 +143,12 @@ def test_credits_doc_lists_the_four_fallbacks_real_manual_runs_and_pending_place
         assert measured in text
     assert "cancelled" in text.lower() and "`0` credits" in text
     assert "kirocrew usage" in text and "2026-12-08     2.70      4" in text
+    assert "minute precision" in text.lower()
+    assert "Cron Job Result" in text and "Kind: Cron Job (<job_id>)" in text
+    for m8_needle in ("1.33", "5 turns", "4.03", "9 turns", "12:51", "12:40"):
+        assert m8_needle in text
+    assert "idle hour start" not in text.lower()
+    assert "started at `2026-12-08 12:40" not in text
     if "NEEDS HUMAN CAPTURE" in text:
         table = text.split("| Field | Value |", 1)[1].split("\n\n", 1)[0]
         pending_rows = [
@@ -152,6 +158,31 @@ def test_credits_doc_lists_the_four_fallbacks_real_manual_runs_and_pending_place
         for row in pending_rows:
             assert "NEEDS HUMAN CAPTURE" in row
             assert re.findall(r"<[^>]+>", row), "pending rows must keep placeholders"
+
+
+def test_docs_explain_cron_job_result_label_and_never_claim_a_scheduled_run_before_one_is_logged():
+    rows = list(csv.DictReader((ROOT / "credits-log.csv").open(encoding="utf-8")))
+    has_scheduled = any(r["trigger"] == "scheduled" for r in rows)
+
+    for rel in ("docs/credits.md", "docs/capture-needed/m9-credits.md"):
+        text = " ".join((ROOT / rel).read_text(encoding="utf-8").split())
+        assert "Cron Job Result" in text and "<job_id>" in text
+        assert "trigger=manual" in text
+
+    if not has_scheduled:
+        forbidden = [
+            r"\bthe real cron run\b",
+            r"\breal cron run\b",
+            r"\bcaptured a scheduled run\b",
+            r"\bscheduled run (?:was|cost|took|used)\b",
+            r"\btime-triggered run (?:was|cost|took|used)\b",
+        ]
+        for rel in ("README.md", "bot/BOT.md", "docs/credits.md"):
+            text = " ".join((ROOT / rel).read_text(encoding="utf-8").split())
+            for pat in forbidden:
+                assert not re.search(pat, text, re.IGNORECASE), (
+                    f"{rel} matches {pat!r} while credits-log.csv has no trigger=scheduled row"
+                )
 
 
 def test_repo_credits_log_has_the_four_manual_runs_and_still_needs_a_scheduled_run():

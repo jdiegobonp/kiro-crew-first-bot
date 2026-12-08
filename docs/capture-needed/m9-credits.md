@@ -1,17 +1,26 @@
 # NEEDS HUMAN CAPTURE (m9-credits, partial)
 
 Four real manual runs (2026-12-08, `auto`, `usage-footer`: `0.81`, `0.45`, `0.42`, `1.02` credits;
-`kirocrew usage` total `2.70` credits / 4 turns; cancelled run `0` credits) are logged in
-`credits-log.csv` / `runs.log` and recorded in `docs/credits.md`. Two items still need a signed-in
-Free-tier run, so `make check-captures` keeps listing both `credits-log.csv` (needs at least one
-`scheduled` run) and `docs/credits.md` (marker stays until the scheduled run and idle-hour end
-reading are filled in):
+`kirocrew usage` `2.70` credits / 4 turns at `12:40 -05:00`; cancelled run `0` credits; timestamps
+in `credits-log.csv` are minute precision from the footer clock) and the m8 approval-boundary chat
+delta (`1.33` credits / 5 turns, `2.70` -> `4.03` at `12:51 -05:00`, not in `credits-log.csv`) are
+recorded in `docs/credits.md`.
+
+Note on trigger labels: Kiro titles every run of a schedule `Cron Job Result` (`Kind: Cron Job
+(<job_id>)`), even when started by hand with **Run now** or `kirocrew cron trigger <job_id>`. None
+of the 4 logged runs was time-triggered, so all 4 stay `trigger=manual` (see `docs/credits.md`,
+"Measured numbers").
+
+Two items still need a signed-in Free-tier run, so `make check-captures` keeps listing both
+`credits-log.csv` (needs at least one `scheduled` run) and `docs/credits.md` (marker stays until
+the time-triggered scheduled run and idle-hour measurement are filled in):
 
 | What | Where | Status |
 | --- | --- | --- |
 | 4 manual runs (`0.81`, `0.45`, `0.42`, `1.02`, `auto`, `usage-footer`) | `credits-log.csv`, `runs.log`, `docs/credits.md` | done |
-| At least 1 real **scheduled** run (`TRIGGER=scheduled`) | `credits-log.csv` and `runs.log` | NEEDS HUMAN CAPTURE |
-| Idle-hour end reading (started `2026-12-08 12:40 -05:00` at `2.70` credits) | `docs/credits.md`, "Measured numbers" | NEEDS HUMAN CAPTURE |
+| m8 approval-boundary chat delta (`1.33` credits / 5 turns, chat only) | `docs/credits.md`, "Measured numbers" | done |
+| At least 1 real time-triggered **scheduled** run (`TRIGGER=scheduled`) | `credits-log.csv` and `runs.log` | NEEDS HUMAN CAPTURE |
+| Idle-hour measurement (not measured yet; restarts after m7) | `docs/credits.md`, "Measured numbers" | NEEDS HUMAN CAPTURE |
 | Final recommended fallback after scheduled + idle capture | `docs/credits.md`, "Measured numbers" | NEEDS HUMAN CAPTURE |
 
 Checklist and exact commands:

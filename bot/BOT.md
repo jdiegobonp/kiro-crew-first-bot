@@ -31,10 +31,13 @@ approval mode (and memory), so importing a bot never restores Reads.
   daily schedule above and Run now. The Schedules tab also shows a built-in "Watching its tasks"
   row (wakes when a task reports back or every 5 min); whether its idle wakes cost credits is
   unverified (`docs/credits.md`).
-- **Schedule prompt:** use an absolute path placeholder and point explicitly at the skill:
+- **Schedule prompt:** run `make install-skill` first (prerequisite before scheduling), then use an
+  absolute path placeholder and point explicitly at the skill:
   `Load and follow skills/repo-hygiene/SKILL.md. Run the repo-hygiene checklist on <abs-path>/sample-repo and report the findings.`
-  In the real cron run (`docs/run-usage-footer.png`), without that instruction the bot first said
-  "The skill is not in the installed set" and had to search for it.
+  In the real 12:29 run (triggered by hand, `docs/run-usage-footer.png`), `make install-skill` had
+  not been run yet (first run at 12:33), so the bot said "The skill is not in the installed set"
+  and the 6/6 result came from the explicit prompt; the installed skill + prompt combination is not
+  yet tested on a run.
 - **Model:** leave the default until the credit measurement says otherwise (see
   `docs/credits.md`).
 - **Where the repo is:** tell the bot the absolute path of your `sample-repo/` in its first
