@@ -92,17 +92,24 @@ def test_m7_memory_capture_clears_check_captures_and_has_real_transcript():
     assert "NEEDS HUMAN CAPTURE" not in text
     todo = {rel for milestone, rel, _ in check_captures.missing(ROOT) if milestone == "m7-memory"}
     assert todo == set()
+    assert "12:59 aborted headless scan" in text and "exit 3" in text and "0.2165" in text
 
     body = "\n".join(region_lines(text, "memory-correction-report"))
     assert "kirocrew chat --headless --agent hygiene-bot" in body
     assert re.search(r"^Lesson saved:.*HYG-007.*trailing newline", body, re.M | re.I)
-    after_next = body.split("next run:", 1)[1]
-    ids = {m.group(1) for m in verify_report.FINDING.finditer(after_next)}
+    prompt = (
+        "> Run the hygiene check now. Load and follow skills/repo-hygiene/SKILL.md and apply any"
+        " saved lessons. Do a fresh read of sample-repo; ignore previous runs. Read only."
+    )
+    assert prompt in body
+    after_prompt = body.split(prompt, 1)[1]
+    ids = {m.group(1) for m in verify_report.FINDING.finditer(after_prompt)}
     assert set(SIX) <= ids, f"missing original findings: {sorted(set(SIX) - ids)}"
-    assert "HYG-007 fired on nothing" in after_next
-    assert "data/export.csv" in after_next and "0x31" in after_next
-    assert "data/export.csv:1" in after_next
-    assert "HYG-005" in after_next and "SKILL.md" in after_next
+    assert "\n6 findings\n" in after_prompt
+    assert "HYG-007 fired on nothing" in after_prompt
+    assert "data/export.csv" in after_prompt and "0x31" in after_prompt
+    assert "data/export.csv:1" in after_prompt
+    assert "HYG-005" in after_prompt and "SKILL.md" in after_prompt
     assert "/Users/" not in text and "/home/" not in text
 
 

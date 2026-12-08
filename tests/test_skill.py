@@ -56,6 +56,11 @@ def test_skill_requires_portable_crlf_no_stderr_suppression_and_no_short_circuit
         region_lines(SKILL.read_text(encoding="utf-8"), "skill-frontmatter")
     )
     assert "grep -c $'\\r'" in frontmatter_section and "never `grep -P`" in frontmatter_section
+    assert "bash/zsh" in frontmatter_section
+    assert (
+        "exit 1 means pass" in frontmatter_section
+        and "exit >= 2 means check error" in frontmatter_section
+    )
     assert "/dev/null" in frontmatter_section and "check error" in frontmatter_section
     assert "must not short-circuit" in frontmatter_section
     assert "HYG-007" not in frontmatter_section
