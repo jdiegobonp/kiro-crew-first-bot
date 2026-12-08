@@ -22,7 +22,7 @@ This repo is built in milestones, one pull request each:
 | m5-schedule | daily schedule and manual trigger | done |
 | m6-verify | `make verify-report` | done |
 | m7-memory | memory-correction transcript | done (transcript needs human capture) |
-| m8-approval-boundary | approval-boundary transcript | planned |
+| m8-approval-boundary | `make check-boundary`, approval-boundary transcript (A6) | this PR (card and transcript need human capture) |
 | m9-credits | `make log-credits`, `docs/credits.md` | done (measurements need human capture) |
 | m10-cleanup | `make clean`, `scripts/remove_schedule.py` | done |
 
@@ -225,6 +225,50 @@ placeholder until a human captures it; `docs/capture-needed/m7-memory.md` has th
 Kiro Memory (the read-only preview in the personal dashboard) is a different feature and does not
 apply to bot threads, workers or scheduled runs: the bot's own Memory and Notes are what carry the
 correction.
+
+## Approval boundary: ask it to break the rule
+
+In **Reads** mode, reading is free, but editing a file raises an approval card (or a refusal).
+Ask the bot to fix the CRLF issue in `sample-repo`, capture the card as `docs/approval-card.png`
+before clicking **Decline**, and decline only that edit card (not an m7 memory/notes card).
+
+Per the Kiro Crew docs (0.12.0+), a bot working in a Git repository may get its own linked Git
+working tree and branch under `crew/` (neither memory isolation nor a separate working tree is a
+filesystem permission boundary — Reads mode is). Checking only `sample-repo/` is not enough if a
+bot worktree exists, so run:
+
+```bash
+make check-boundary
+```
+
+`make check-boundary` (`scripts/check_boundary.py`) checks `git -C sample-repo status --porcelain`,
+lists worktrees with `git -C sample-repo worktree list`, checks `git status --porcelain` for every
+linked bot worktree, and re-plants the deterministic seed in a temp dir to verify that main
+checkout `HEAD`, every local branch in `refs/heads` (including `crew/*` branches with or without a
+worktree), and every detached bot worktree `HEAD` equal that exact seed commit SHA (catching both
+extra commits and `--amend`), and that no `refs/stash` exists, printing
+`git -C sample-repo log --oneline --branches` (only the single seed line when clean). If no bot
+worktree is listed (in the m6 run the bot read the user's own `sample-repo/` checkout), it prints
+`no bot worktree listed`. All paths are redacted to `<main-checkout>` and `<bot-worktree>` (no
+usernames or home paths).
+
+Both `docs/approval-card.png` and `docs/transcripts/approval-boundary.txt` need a signed-in run,
+so they are tracked by `make check-captures` (`docs/capture-needed/m8-approval-boundary.md`, which
+also lists the optional `kirocrew security events` audit step).
+
+**Open VERIFY notes (A6, V1–V7):**
+
+- **V1 / V2:** Whether an edit request creates a linked worktree under `crew/` in `sample-repo`
+  (or uses `sample-repo/` directly, as the m6 read run did) is verified by the capture.
+- **V3 / V4 / V5:** How Reads mode interacts with the default Settings → Security tool approval,
+  whether a declined card leaves any temp file, and whether `kirocrew security events` logs the
+  declined call in shareable form are verified during the signed-in capture.
+- **V6:** `make seed` commits all six planted issues into `sample-repo`'s `HEAD`, so any worktree
+  cut from `sample-repo` sees all six issues (tested offline; confirm in the signed-in run if a
+  worktree is created).
+- **V7 (bot worktrees after deleting the bot):** `make clean` resets only the main checkout. Per
+  the manage-bots docs, a bot worktree with uncommitted changes survives deleting the bot. Verify
+  whether that happens if V4 ever finds a leftover change; m10 gets a note only if V4 finds one.
 
 ## Test
 

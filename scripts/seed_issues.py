@@ -64,7 +64,14 @@ def git(repo: Path, *args: str) -> None:
         sys.exit("git is required")
     identity = ["-c", "user.name=seed", "-c", f"user.email={SEED_EMAIL}"]
     config = ["-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"]
-    env = {"GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}
+    env = {
+        "GIT_AUTHOR_NAME": "seed",
+        "GIT_AUTHOR_EMAIL": SEED_EMAIL,
+        "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
+        "GIT_COMMITTER_NAME": "seed",
+        "GIT_COMMITTER_EMAIL": SEED_EMAIL,
+        "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+    }
     subprocess.run(  # noqa: S603  # nosec B603
         [exe, "-C", str(repo), *identity, *config, *args],
         check=True,
@@ -105,6 +112,7 @@ def plant(root: Path) -> Path:
         target = repo / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+        target.chmod(0o644)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", SEED_MESSAGE)

@@ -61,6 +61,9 @@ check-credits-log: ## credits-log.csv rows must match runs.log, every credits va
 	@$(PYTHON) scripts/log_credits.py --check
 # endregion snippet:credits-make-targets
 
+check-boundary: ## Check main checkout and any bot worktrees are clean after declining an edit
+	@$(PYTHON) scripts/check_boundary.py
+
 # region snippet:make-clean-target
 # One && chain on one line: a refusing guard stops everything after it, even under `make -i`.
 clean: ## Remove the schedule, reset sample-repo, delete the seeded files
@@ -90,4 +93,4 @@ security: ## Static security scan and dependency audit
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
-.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log clean venv lint test security help
+.PHONY: setup check-gateway seed install-skill bot-export check-captures verify-report log-credits check-credits-log check-boundary clean venv lint test security help
