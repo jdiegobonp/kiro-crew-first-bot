@@ -3,7 +3,7 @@
 A runnable companion repo for the article **"Your first Kiro Crew bot on a laptop: a read-only
 repo-hygiene bot with schedules, memory, and an approval boundary"**.
 
-> Article: _link to the published Medium post goes here (placeholder)_
+> Companion repo for the article [Your first Kiro Crew bot: read-only, scheduled, and measured](https://medium.com/p/f5903852221b) on Medium.
 
 You install open-source [Kiro Crew](https://github.com/kirodotdev/KiroCrew) locally, plant six
 known hygiene problems in a sample repo, and give one bot a daily, read-only job: report them,
